@@ -111,7 +111,7 @@ test('checks each number in the answer against the cited source', async ({ page,
   await page.locator('.kb-item', { hasText: '人事制度' }).click()
 
   // 数字和原文一致：绿色下划线，小结说明已核对，点数字在右侧打开原文那一行
-  await page.fill('#question-input', '年假有几天？请给出处')
+  await page.fill('#question-input', '年假一共有几天？请给出处')
   await page.keyboard.press('Enter')
   const good = page.locator('.msg-assistant').last()
   await expect(good.locator('.fact-verified')).toHaveText('10')
@@ -129,9 +129,9 @@ test('checks each number in the answer against the cited source', async ({ page,
   await expect(bad.locator('.fact-mismatch')).toHaveAttribute('title', /没找到「15」/)
   await expect(bad.locator('.cite-verify')).toContainText('没找到')
 
-  // 重新打开这段对话，历史回答同样会核验
+  // 重新打开这段对话，历史回答同样会核验（按问题找对话：别的用例也问过年假，不能靠排在第一个）
   await page.reload()
-  await page.locator('.conv-item').first().click()
+  await page.locator('.conv-item', { hasText: '年假一共有几天' }).click()
   await expect(page.locator('.msg-assistant .fact-verified').first()).toHaveText('10')
   await expect(page.locator('.msg-assistant .fact-mismatch').first()).toHaveText('15')
   expect(errors).toEqual([])
