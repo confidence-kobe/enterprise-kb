@@ -1,0 +1,66 @@
+/**
+ * 引用核验：前端在回答显示完之后调用，核对回答里的数字和原话是否出现在它引用的原文里。
+ * 核验逻辑在 citationCheck.ts（纯文字比对，不调用大模型）；这里负责权限，以及按出处里的文件名找到文档、读出文字。
+ */
+
+import * as fs from 'node:fs'
+import type { Express } from 'express'
+import { requireAuth } from '../auth.js'
+import type { AuthRequest } from '../auth.js'
+import { canUserAccessKb, getKbById, listDocs } from '../db.js'
+import type { Document } from '../db.js'
+import { docTextFile } from '../documentStore.js'
+import { TEXT_PREVIEWABLE_EXTS } from '../fileTypes.js'
+import { checkCitations } from '../citationCheck.js'
+
+/** 回答最长多少字（问答回答通常几百到几千字，留足余量） */
+const MAX_ANSWER_CHARS = 20_000
+/** 单份文档超过这个大小就不读来核对，避免一次请求读进几十 MB */
+const MAX_DOC_BYTES = 5 * 1024 * 1024
+/** 一条回答最多核对多少份不同的文档 */
+const MAX_DOCS = 20
+
+/**
+ * 出处里的文件名 → 文档。模型可能写原始文件名，也可能写工具读到的存储文件名（1729_ab3.txt），
+ * 还可能带路径；和前端 chat.js 的 indexKbDocs 用同样的规则对应。
+ */
+function docIndex(docs: Document[]): Map<string, Document> {
+  const map = new Map<string, Document>()
+  for (const d of docs) {
+    map.set(d.original_name.toLowerCase(), d)
+    map.set(d.filename.toLowerCase(), d)
+    map.set(d.filename.replace(/\.[^.]+$/, '.txt').toLowerCase(), d)
+  }
+  return map
+}
+
+export function registerCitationRoutes(app: Express): void {
+  app.post('/api/kbs/:id/citations/check', requireAuth, (req: AuthRequest, res) => {
+    const kbId = Number(req.params.id)
+    if (!canUserAccessKb(req.user!.userId, kbId) && req.user!.role !== 'admin') {
+      res.status(403).json({ error: '无权限' }); return
+    }
+    if (!getKbById(kbId)) { res.status(404).json({ error: '知识库不存在' }); return }
+    const { text } = req.body as { text?: unknown }
+    if (typeof text !== 'string' || !text.trim()) { res.status(400).json({ error: '回答内容不能为空' }); return }
+    if (text.length > MAX_ANSWER_CHARS) { res.status(400).json({ error: '回答太长，无法核对' }); return }
+
+    const index = docIndex(listDocs(kbId))
+    let opened = 0
+    const report = checkCitations(text, name => {
+      const doc = index.get(name.toLowerCase()) ?? index.get((name.split(/[/\\]/).pop() ?? name).toLowerCase())
+      if (!doc || opened >= MAX_DOCS) return null
+      // 只读这个知识库自己的文档：路径由服务端按文档记录拼出，出处里的文件名只用来查表，不参与拼路径
+      const { readPath, displayExt } = docTextFile(kbId, doc)
+      if (!TEXT_PREVIEWABLE_EXTS.has(displayExt)) return null
+      try {
+        if (!fs.existsSync(readPath) || fs.statSync(readPath).size > MAX_DOC_BYTES) return null
+        opened++
+        return { id: doc.id, name: doc.original_name, lines: fs.readFileSync(readPath, 'utf-8').split('\n') }
+      } catch {
+        return null
+      }
+    })
+    res.json(report)
+  })
+}

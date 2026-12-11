@@ -1116,6 +1116,37 @@ html[data-theme="dark"] .kb-item.active { color: var(--sb-accent); }
 }
 .cite-missing .icon { margin-top: 2px; color: var(--muted); }
 
+/* 引用核验：正文里的数字和原话。绿色 = 已在原文中找到（可点击），黄色 = 引用的原文里没有，灰色虚线 = 没写出处 */
+.fact { border-radius: 3px; }
+.fact-verified {
+  text-decoration: underline 2px var(--green);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.fact-verified:hover, .fact-verified:focus-visible { background: var(--green-lt); outline: none; }
+.fact-mismatch {
+  background: var(--amber-lt);
+  color: var(--amber);
+  text-decoration: underline wavy var(--amber);
+  text-underline-offset: 3px;
+  padding: 0 2px;
+}
+.fact-unsupported { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+.cite-verify {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--r);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.cite-verify .icon { margin-top: 3px; flex-shrink: 0; }
+.cite-verify-ok   { background: var(--green-lt); color: var(--green); }
+.cite-verify-warn { background: var(--amber-lt); color: var(--amber); }
+.cite-verify-none { border: 1px dashed var(--border-strong); color: var(--text-2); }
+
 /* 旧版的行内出处样式（兼容降级渲染） */
 .source-ref { font-family: var(--font-mono); font-size: .85em; background: var(--cite-bg); color: var(--cite-text); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
 

@@ -6,6 +6,7 @@
  *   sendQuestion → readSSE  发问题，边接收边渲染流式回答和工具调用
  *   renderMd                渲染 Markdown，并把 `文件名:行号` 变成可点击的出处
  *   openSrcPreview          点击出处后打开原文，定位到被引用的行
+ *   verifyAnswer            回答显示完后，把数字和原话拿去和引用的原文比对，对上标绿、对不上标黄
  *   loadConversations …     左侧对话历史：分组、搜索、置顶、重命名、批量删除
  *
  * 登录信息存在 localStorage（kb_token、kb_user），每个请求通过 auth() 带上 Token。
@@ -639,6 +640,7 @@ async function readSSE(response, { toolsLog, responseText, cursorEl, row, copyBt
         case 'done': {
           cursorEl.remove()
           renderMd(responseText, responseText.dataset.raw ?? '', false, { usedTools: !!toolsLog.querySelector('.tool-call') })
+          verifyAnswer(responseText, responseText.dataset.raw ?? '')
           if (Array.isArray(ev.messages)) history = [...history, ...ev.messages]
           updateHistoryCount()
           row.querySelector('.msg-meta-info').textContent = ev.context?.truncated
@@ -985,6 +987,99 @@ function decorateCitations(el, { streaming, usedTools }) {
   }))
 }
 
+/**
+ * 引用核验：回答显示完之后，让服务端把回答里的数字和「」里的原话，拿去和它引用的原文逐一比对
+ * （/api/kbs/:id/citations/check，纯文字比对，不调用大模型）。然后在正文里标出来：
+ *   绿色下划线 = 已在原文中找到，点一下在右侧打开那一行
+ *   黄色底色   = 在引用的原文里没找到，提醒用户核实
+ *   灰色虚线   = 整条回答没写出处，无法核对
+ * 回答末尾再加一行小结。跨知识库提问没有单一知识库，不核验。核验失败时静默跳过，不影响阅读回答。
+ */
+async function verifyAnswer(el, raw) {
+  if (!currentKb || currentKb.id === 'all' || !raw?.trim()) return
+  let report
+  try {
+    const res = await fetch(`/api/kbs/${currentKb.id}/citations/check`, {
+      method: 'POST',
+      headers: { ...auth(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: raw }),
+    })
+    if (!res.ok) return
+    report = await res.json()
+  } catch { return }
+  if (!el.isConnected || !report?.facts?.length) return
+  markFacts(el, report.facts)
+  renderVerifySummary(el, report.summary)
+}
+
+/** 按顺序在正文里找到每条信息并包上标记。出处编号、代码、来源卡片里的文字不参与匹配 */
+function markFacts(el, facts) {
+  const skip = 'code, pre, button, a, .cite-sources, .cite-missing, .cite-verify, .fact'
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => (n.parentElement?.closest(skip) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  })
+  const nodes = []
+  while (walker.nextNode()) nodes.push(walker.currentNode)
+
+  let nodeIdx = 0
+  let offset = 0
+  for (const fact of facts) {
+    if (fact.status === 'unknown') continue
+    const esc = fact.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const re = fact.kind === 'number' ? new RegExp(`(?<![\\d.])${esc}(?![\\d]|\\.\\d)`) : new RegExp(esc)
+    for (let i = nodeIdx; i < nodes.length; i++) {
+      const text = nodes[i].nodeValue.slice(i === nodeIdx ? offset : 0)
+      const m = text.match(re)
+      if (!m) continue
+      const start = (i === nodeIdx ? offset : 0) + m.index
+      const target = nodes[i].splitText(start)
+      const rest = target.splitText(m[0].length)
+      const span = document.createElement('span')
+      span.className = `fact fact-${fact.status}`
+      span.textContent = target.nodeValue
+      span.title = factTitle(fact)
+      if (fact.status === 'verified' && fact.found?.id) {
+        span.tabIndex = 0
+        span.setAttribute('role', 'button')
+        const open = () => openSrcPreview(fact.found.id, fact.found.name, fact.found.line)
+        span.addEventListener('click', open)
+        span.addEventListener('keydown', e => { if (e.key === 'Enter') open() })
+      }
+      target.replaceWith(span)
+      nodes[i] = rest          // 后面的信息从这个节点剩下的部分接着找
+      nodeIdx = i
+      offset = 0
+      break
+    }
+  }
+}
+
+function factTitle(fact) {
+  if (fact.status === 'verified') return `已在原文中核对：${fact.found.name} 第 ${fact.found.line} 行（点击查看）`
+  if (fact.status === 'mismatch') return `在引用的原文（${(fact.cited ?? []).join('、')}）里没找到「${fact.text}」，请核实`
+  return `这条回答没有标注出处，「${fact.text}」无法核对`
+}
+
+function renderVerifySummary(el, summary) {
+  const { verified = 0, mismatch = 0, unsupported = 0 } = summary ?? {}
+  let tone = 'ok'
+  let text = ''
+  if (mismatch) {
+    tone = 'warn'
+    text = `有 ${mismatch} 处数字或原话在引用的原文里没找到（黄色标出），请点开原文核实。`
+      + (verified ? `其余 ${verified} 处已核对。` : '')
+  } else if (verified) {
+    text = `回答中的 ${verified} 处数字和原话已在原文中逐一核对，点击绿色下划线可查看原文。`
+      + (unsupported ? `另有 ${unsupported} 处没有标注出处。` : '')
+  } else if (unsupported && !el.querySelector('.cite-missing')) {
+    tone = 'none'
+    text = `这条回答没有标注出处，其中 ${unsupported} 处数字无法核对。`
+  }
+  if (!text) return
+  el.insertAdjacentHTML('beforeend',
+    `<div class="cite-verify cite-verify-${tone}">${tone === 'ok' ? ICONS.check : ICONS.info}<span>${escHtml(text)}</span></div>`)
+}
+
 /* ── 辅助 ─────────────────────────────────────────── */
 
 const SEND_ICON = ICONS.arrowUp
@@ -1309,6 +1404,7 @@ function rebuildChatUI(msgs) {
         cursorEl.remove()
         responseText.dataset.raw = msg.content
         renderMd(responseText, msg.content, false, { usedTools })
+        verifyAnswer(responseText, msg.content)
         if (copyBtn) copyBtn.classList.remove('hidden')
       }
       // 只有 tool_calls 的消息不单独显示，需要时在后面的 tool_result 里展示

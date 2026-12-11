@@ -1517,6 +1517,49 @@ describe('待补知识的处理状态', () => {
   })
 })
 
+describe('引用核验接口', () => {
+  it('按知识库读出引用的原文，核对数字；不能借出处读别的知识库或任意路径', async () => {
+    const admin = await login('admin', 'Admin@123')
+    const auth = { Authorization: `Bearer ${admin.token}` }
+    const kb = (await request(app).post('/api/kbs').set(auth).send({ name: '核验库' }).expect(201)).body.id as number
+    const other = (await request(app).post('/api/kbs').set(auth).send({ name: '别的库' }).expect(201)).body.id as number
+    await request(app).post(`/api/kbs/${kb}/docs/text`).set(auth)
+      .send({ title: '出差管理', content: '# 出差管理\n\n一线城市每晚上限 600 元。\n省会城市每晚上限 450 元。' }).expect(201)
+    await request(app).post(`/api/kbs/${other}/docs/text`).set(auth)
+      .send({ title: '机密制度', content: '机密金额 777 元。' }).expect(201)
+    const checkIt = (text: string, who = auth, id = kb) =>
+      request(app).post(`/api/kbs/${id}/citations/check`).set(who).send({ text })
+
+    const ok = await checkIt('上海每晚上限 600 元 `出差管理.md:3`。').expect(200)
+    expect(ok.body.facts).toEqual([{
+      text: '600', kind: 'number', status: 'verified',
+      found: { id: expect.any(Number), name: '出差管理.md', line: 3 },
+    }])
+    expect(ok.body.summary).toMatchObject({ verified: 1, mismatch: 0, unsupported: 0 })
+
+    const bad = await checkIt('上海每晚上限 800 元 `出差管理.md:3`。').expect(200)
+    expect(bad.body.facts[0]).toMatchObject({ text: '800', status: 'mismatch', cited: ['出差管理.md'] })
+
+    // 别的知识库的文档、带路径穿越的文件名：查不到文档，只能是"无法核对"，不会读出内容
+    expect((await checkIt('机密金额 777 元 `机密制度.md:1`').expect(200)).body.facts[0].status).toBe('unknown')
+    expect((await checkIt('金额 777 元 `../../kb_' + other + '/机密制度.md:1`').expect(200)).body.facts[0].status).toBe('unknown')
+
+    // 参数和权限
+    await checkIt('   ').expect(400)
+    await checkIt('x'.repeat(20_001)).expect(400)
+    await request(app).post(`/api/kbs/${kb}/citations/check`).set(auth).send({}).expect(400)
+    await request(app).post(`/api/kbs/${kb}/citations/check`).send({ text: '600' }).expect(401)
+    await request(app).post('/api/admin/users').set(auth).send({ username: 'cite_outsider', password: 'Outsider@123', role: 'user' }).expect(201)
+    const outsider = await login('cite_outsider', 'Outsider@123')
+    await checkIt('600 元', { Authorization: `Bearer ${outsider.token}` }).expect(403)
+    await checkIt('600 元', auth, 999999).expect(404)
+
+    // 接口密钥不能调用（只允许 GET 和问答）
+    const { isApiKeyAllowed } = await import('../src/auth.ts')
+    expect(isApiKeyAllowed('POST', `/api/kbs/${kb}/citations/check`)).toBe(false)
+  })
+})
+
 describe('api keys and MCP', () => {
   async function waitIndexed(docId: number) {
     for (let i = 0; i < 200 && !isDocIndexed(docId); i++) await new Promise(r => setTimeout(r, 10))
