@@ -34,6 +34,7 @@
 
 ### 依赖
 
+- **安全：** 修复 4 个高危、1 个中等的依赖漏洞（近期新公布）。dompurify 3.4.17 → 3.5.1（问答页用它净化回答的 HTML，旧版在特定用法下可被绕过）；minimatch → 11.0.10、glob → 14.0.7（文件匹配的拒绝服务和忽略规则失效）；exceljs 依赖的 unzipper 0.10.14 → 0.12.5（Zip Slip：恶意压缩包可写到目录外）。unzipper 的修复要求把 exceljs 降到 1.x，不可接受，所以改用 `overrides` 强制升级，并新增 Excel 解析测试确认仍能正常读取。版本都选发布满一周的。
 - openai 7.45.1 → 7.53.0：中间版本只涉及 Responses、Realtime、Agents 等接口，问答用的 Chat Completions 流式和工具调用没有变化；已用会并行调用工具、分片返回参数的模拟模型实测网页问答、跨库问答和 MCP 的 `ask_knowledge_base`。
 - officeparser 8.4.0 → 8.6.0、marked 18.1.2 → 18.1.3、vitest 5.0.5 → 5.1.0（只用于测试）。
 

@@ -21,3 +21,30 @@ describe('extractDocumentText: PowerPoint', () => {
     expect(text).toContain('差旅住宿标准')
   })
 })
+
+describe('extractDocumentText: Excel', () => {
+  // 读 .xlsx 靠 exceljs → unzipper。unzipper 是用 package.json 的 overrides 强制升级的（修 Zip Slip 漏洞），
+  // 这条测试保证升级后 Excel 仍能正常解析
+  it('reads every sheet and cell, including Chinese', async () => {
+    const os = await import('node:os')
+    const fs = await import('node:fs')
+    const ExcelJS = (await import('exceljs')).default
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xlsx-'))
+    const file = path.join(dir, '报销标准.xlsx')
+    const wb = new ExcelJS.Workbook()
+    const sheet = wb.addWorksheet('住宿标准')
+    sheet.addRow(['城市', '每晚上限'])
+    sheet.addRow(['上海', '600 元'])
+    wb.addWorksheet('补助').addRow(['出差补助', '每天 100 元'])
+    await wb.xlsx.writeFile(file)
+    try {
+      const text = await extractDocumentText(file, '.xlsx')
+      expect(text).toContain('[工作表: 住宿标准]')
+      expect(text).toMatch(/上海\s+600 元/)
+      expect(text).toContain('[工作表: 补助]')
+      expect(text).toMatch(/出差补助\s+每天 100 元/)
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
