@@ -64,6 +64,8 @@ export interface Document {
   indexed_at: number | null
   summary: string | null
   ocr_pages: number | null
+  /** 内容最后一次变化的时间（新建、编辑文本、恢复版本、同步更新）；用来判断历史回答的依据是否已更新 */
+  content_updated_at: number | null
   chunk_count?: number
   vec_count?: number
 }
@@ -262,6 +264,11 @@ export function initDb(dbPath: string): void {
     db.exec(`ALTER TABLE documents ADD COLUMN ocr_pages INTEGER`)
   } catch { /* 列已存在 */ }
 
+  // Migration: 文档内容最后修改时间。旧文档取"上传时间"和"最后一次保存历史版本"中较晚的那个
+  try {
+    db.exec(`ALTER TABLE documents ADD COLUMN content_updated_at INTEGER`)
+  } catch { /* 列已存在 */ }
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS response_feedback (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -294,6 +301,16 @@ export function initDb(dbPath: string): void {
       created_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
     );
     CREATE INDEX IF NOT EXISTS idx_doc_versions_doc ON doc_versions(doc_id, id);
+  `)
+
+  // 回填文档内容最后修改时间（只处理还没有值的旧文档）：上传时间和最后一次保存历史版本，取较晚的
+  db.exec(`
+    UPDATE documents
+    SET content_updated_at = MAX(
+      COALESCE(uploaded_at, 0),
+      COALESCE((SELECT MAX(created_at) FROM doc_versions v WHERE v.doc_id = documents.id), 0)
+    )
+    WHERE content_updated_at IS NULL
   `)
 
   // 不在对话记录里的"没找到"：MCP 提问和检索、网页跨库提问。kb_id 为空表示跨全部知识库
@@ -733,9 +750,9 @@ export function createDoc(data: {
   const result = db.prepare(`
     INSERT INTO documents (
       kb_id, filename, original_name, size, index_status,
-      source_type, source_path, source_mtime, source_size
+      source_type, source_path, source_mtime, source_size, content_updated_at
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%s','now'))
   `).run(
     data.kbId,
     data.filename,
@@ -765,6 +782,7 @@ export function updateDocFromSync(data: {
         original_name = ?,
         size = ?,
         uploaded_at = strftime('%s','now'),
+        content_updated_at = strftime('%s','now'),
         source_type = 'sync',
         source_path = ?,
         source_mtime = ?,
@@ -787,6 +805,11 @@ export function updateDocFromSync(data: {
 
 export function updateDocMeta(id: number, originalName: string, size: number): void {
   db.prepare('UPDATE documents SET original_name = ?, size = ? WHERE id = ?').run(originalName, size, id)
+}
+
+/** 文档内容变了（编辑文本、恢复历史版本）：记下时间，历史回答据此判断依据是否已更新 */
+export function touchDocContent(id: number): void {
+  db.prepare(`UPDATE documents SET content_updated_at = strftime('%s','now') WHERE id = ?`).run(id)
 }
 
 export function updateDocSummary(id: number, summary: string): void {

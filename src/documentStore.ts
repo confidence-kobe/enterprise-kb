@@ -42,3 +42,21 @@ export function docTextFile(kbId: number, doc: Document): { readPath: string; or
     ? { readPath: path.join(kbDir, doc.filename.replace(/\.[^.]+$/i, '.txt')), origExt, displayExt: '.txt', extracted }
     : { readPath: path.join(kbDir, doc.filename), origExt, displayExt: origExt, extracted }
 }
+
+/**
+ * 出处里的文件名 → 文档。模型可能写原始文件名，也可能写工具读到的存储文件名（1729_ab3.txt），
+ * 还可能带路径；和前端 chat.js 的 indexKbDocs 用同样的规则对应。只在给定的文档列表里查，不拼路径。
+ */
+export function docNameIndex(docs: Document[]): Map<string, Document> {
+  const map = new Map<string, Document>()
+  for (const d of docs) {
+    map.set(d.original_name.toLowerCase(), d)
+    map.set(d.filename.toLowerCase(), d)
+    map.set(d.filename.replace(/\.[^.]+$/, '.txt').toLowerCase(), d)
+  }
+  return map
+}
+
+export function findCitedDoc(index: Map<string, Document>, name: string): Document | undefined {
+  return index.get(name.toLowerCase()) ?? index.get((name.split(/[/\\]/).pop() ?? name).toLowerCase())
+}

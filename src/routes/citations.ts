@@ -8,8 +8,7 @@ import type { Express } from 'express'
 import { requireAuth } from '../auth.js'
 import type { AuthRequest } from '../auth.js'
 import { canUserAccessKb, getKbById, listDocs } from '../db.js'
-import type { Document } from '../db.js'
-import { docTextFile } from '../documentStore.js'
+import { docTextFile, docNameIndex, findCitedDoc } from '../documentStore.js'
 import { TEXT_PREVIEWABLE_EXTS } from '../fileTypes.js'
 import { checkCitations } from '../citationCheck.js'
 
@@ -19,20 +18,6 @@ const MAX_ANSWER_CHARS = 20_000
 const MAX_DOC_BYTES = 5 * 1024 * 1024
 /** 一条回答最多核对多少份不同的文档 */
 const MAX_DOCS = 20
-
-/**
- * 出处里的文件名 → 文档。模型可能写原始文件名，也可能写工具读到的存储文件名（1729_ab3.txt），
- * 还可能带路径；和前端 chat.js 的 indexKbDocs 用同样的规则对应。
- */
-function docIndex(docs: Document[]): Map<string, Document> {
-  const map = new Map<string, Document>()
-  for (const d of docs) {
-    map.set(d.original_name.toLowerCase(), d)
-    map.set(d.filename.toLowerCase(), d)
-    map.set(d.filename.replace(/\.[^.]+$/, '.txt').toLowerCase(), d)
-  }
-  return map
-}
 
 export function registerCitationRoutes(app: Express): void {
   app.post('/api/kbs/:id/citations/check', requireAuth, (req: AuthRequest, res) => {
@@ -45,10 +30,10 @@ export function registerCitationRoutes(app: Express): void {
     if (typeof text !== 'string' || !text.trim()) { res.status(400).json({ error: '回答内容不能为空' }); return }
     if (text.length > MAX_ANSWER_CHARS) { res.status(400).json({ error: '回答太长，无法核对' }); return }
 
-    const index = docIndex(listDocs(kbId))
+    const index = docNameIndex(listDocs(kbId))
     let opened = 0
     const report = checkCitations(text, name => {
-      const doc = index.get(name.toLowerCase()) ?? index.get((name.split(/[/\\]/).pop() ?? name).toLowerCase())
+      const doc = findCitedDoc(index, name)
       if (!doc || opened >= MAX_DOCS) return null
       // 只读这个知识库自己的文档：路径由服务端按文档记录拼出，出处里的文件名只用来查表，不参与拼路径
       const { readPath, displayExt } = docTextFile(kbId, doc)

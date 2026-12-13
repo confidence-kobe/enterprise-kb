@@ -91,7 +91,8 @@ const kbDocMap = new Map()  // 文件名（小写）→ { id, name }
 function indexKbDocs(docs) {
   kbDocMap.clear()
   for (const d of docs) {
-    const entry = { id: d.id, name: d.original_name }
+    // updated：文档内容最后修改时间（秒），出处卡片上显示"N 天前更新"
+    const entry = { id: d.id, name: d.original_name, updated: d.content_updated_at ?? d.uploaded_at ?? null }
     kbDocMap.set(d.original_name.toLowerCase(), entry)
     if (d.filename) {
       kbDocMap.set(d.filename.toLowerCase(), entry)
@@ -933,6 +934,17 @@ function renderMd(el, raw, streaming, { usedTools = false } = {}) {
   decorateCitations(el, { streaming, usedTools })
 }
 
+/** 文档更新时间的说法：今天更新 / 昨天更新 / 3 天前更新 / 2026-11-02 更新 */
+function fmtUpdated(ts) {
+  const d = new Date(ts * 1000)
+  const startOfDay = t => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime() }
+  const days = Math.round((startOfDay(Date.now()) - startOfDay(d.getTime())) / 86400000)
+  if (days <= 0) return '今天更新'
+  if (days === 1) return '昨天更新'
+  if (days < 30) return `${days} 天前更新`
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} 更新`
+}
+
 /** 出处里的文件名 → 文档；可能写原始文件名、存储文件名，或带路径 */
 function lookupCitedDoc(ref) {
   const basename = ref.split(/[/\\]/).pop() ?? ref
@@ -982,7 +994,8 @@ function decorateCitations(el, { streaming, usedTools }) {
       card.type = 'button'
       card.className = 'cite-card' + (src.doc ? '' : ' is-missing')
       card.dataset.cite = String(i + 1)
-      card.innerHTML = `<span class="cite-num">${i + 1}</span><span class="cite-card-name">${escHtml(src.name)}</span><span class="cite-card-loc">第 ${src.line} 行</span>`
+      const updated = src.doc?.updated ? `<span class="cite-card-updated">${escHtml(fmtUpdated(src.doc.updated))}</span>` : ''
+      card.innerHTML = `<span class="cite-num">${i + 1}</span><span class="cite-card-name">${escHtml(src.name)}</span><span class="cite-card-loc">第 ${src.line} 行</span>${updated}`
       card.title = src.doc ? '在右侧查看原文' : '这份文档暂时无法预览'
       list.appendChild(card)
     })
@@ -1459,12 +1472,45 @@ async function loadConversation(conv) {
     messagesEl.innerHTML = ''
     welcomeEl.classList.add('hidden')
     rebuildChatUI(msgs)
+    showStaleNotice(conv.id)
     updateHistoryCount()
     updateConvHighlight()
     closeSidebar()
   } catch (e) {
     showToast('加载对话失败：' + e.message, 'error')
   }
+}
+
+/**
+ * 依据新鲜度：这段对话引用过的文档，如果在回答之后被修改过（编辑、恢复版本、同步更新），
+ * 在对话顶部提示"依据已更新，回答可能已过时"，并列出这些文档，点开看最新内容。
+ * 判断在服务端做（/api/conversations/:id/freshness），这里只负责显示；请求失败时静默跳过。
+ */
+async function showStaleNotice(convId) {
+  let stale = []
+  try {
+    const res = await fetch(`/api/conversations/${convId}/freshness`, { headers: auth() })
+    if (res.ok) stale = (await res.json()).stale ?? []
+  } catch { return }
+  if (!stale.length || currentConversationId !== convId) return
+  const box = document.createElement('div')
+  box.className = 'stale-banner'
+  box.setAttribute('role', 'status')
+  box.innerHTML = `${ICONS.alert}<div class="stale-body">
+      <div class="stale-title">这段对话的依据已更新</div>
+      <div class="stale-text">下面的资料在回答之后被修改过，回答可能已经过时，建议重新提问：</div>
+      <div class="stale-docs"></div>
+    </div>`
+  const list = box.querySelector('.stale-docs')
+  for (const d of stale) {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'stale-doc'
+    btn.innerHTML = `${ICONS.file}<span>${escHtml(d.name)}</span><span class="stale-doc-time">${escHtml(fmtUpdated(d.updated_at))}</span>`
+    btn.addEventListener('click', () => openSrcPreview(d.doc_id, d.name, 0))
+    list.appendChild(btn)
+  }
+  messagesEl.prepend(box)
 }
 
 /** 打开历史对话时，用保存的消息重新画出聊天记录（只画用户问题和最终回答，工具调用过程不重放） */

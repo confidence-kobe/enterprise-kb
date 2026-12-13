@@ -9,7 +9,7 @@ import { audit, canWriteKb, publicDoc } from '../access.js'
 import { requireAuth } from '../auth.js'
 import type { AuthRequest } from '../auth.js'
 import { STORAGE_PATH } from '../config.js'
-import { addDocVersion, canUserAccessKb, countDocVersions, countDocs, createDoc, getDocById, getDocVersion, getKbById, getRelatedDocs, indexDocContent, listDocVersions, listDocs, listDocsWithCounts, updateDocIndexStatus, updateDocMeta } from '../db.js'
+import { addDocVersion, canUserAccessKb, countDocVersions, countDocs, createDoc, getDocById, getDocVersion, getKbById, getRelatedDocs, indexDocContent, listDocVersions, listDocs, listDocsWithCounts, updateDocIndexStatus, updateDocMeta, touchDocContent } from '../db.js'
 import type { Document, KnowledgeBase } from '../db.js'
 import { docTextFile, removeStoredDocument } from '../documentStore.js'
 import { TEXT_PREVIEWABLE_EXTS } from '../fileTypes.js'
@@ -53,6 +53,7 @@ function saveTextDoc(doc: Document, kb: KnowledgeBase, title: string, content: s
   fs.writeFileSync(filePath, content, 'utf-8')
   const size = Buffer.byteLength(content, 'utf-8')
   updateDocMeta(doc.id, title, size)
+  if (previous !== content) touchDocContent(doc.id)   // 只改标题不算内容变化
   updateDocIndexStatus(doc.id, 'processing')
   try {
     indexDocContent(doc.id, kb.id, title, filePath, content)

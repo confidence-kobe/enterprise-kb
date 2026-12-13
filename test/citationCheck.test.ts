@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCitations, normalizeForMatch } from '../src/citationCheck.js'
+import { checkCitations, citedNames, normalizeForMatch } from '../src/citationCheck.js'
 import type { DocReader } from '../src/citationCheck.js'
 
 const docs: Record<string, string> = {
@@ -106,5 +106,13 @@ describe('引用核验', () => {
   it('一句里的出处对不上时，会去整条回答引用的其他文档里找', () => {
     const r = check('补助每天 100 元 `报销制度.md:2`。另见 `出差管理.md:11`')
     expect(r.facts[0]).toMatchObject({ status: 'verified', found: { name: '出差管理.md', line: 11 } })
+  })
+})
+
+describe('citedNames', () => {
+  it('列出回答引用过的文件名，去重、按出现顺序，代码块里的不算', () => {
+    expect(citedNames('见 `出差管理.md:6` 和 `报销制度.md:2`，另见 `出差管理.md:11`。\n```\n`假的.md:1`\n```'))
+      .toEqual(['出差管理.md', '报销制度.md'])
+    expect(citedNames('没有出处的回答')).toEqual([])
   })
 })

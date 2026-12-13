@@ -1564,6 +1564,45 @@ describe('首页示例问题', () => {
   })
 })
 
+describe('依据新鲜度', () => {
+  it('回答之后被修改过内容的引用文档会列出来；只改标题不算', async () => {
+    const admin = await login('admin', 'Admin@123')
+    const auth = { Authorization: `Bearer ${admin.token}` }
+    const kb = (await request(app).post('/api/kbs').set(auth).send({ name: '新鲜度库' }).expect(201)).body.id as number
+    const doc = (await request(app).post(`/api/kbs/${kb}/docs/text`).set(auth)
+      .send({ title: '请假制度', content: '年假为每年 10 天。' }).expect(201)).body
+    const listed = (await request(app).get(`/api/kbs/${kb}/docs`).set(auth).expect(200)).body as Array<{ id: number; content_updated_at: number | null }>
+    expect(listed.find(d => d.id === doc.id)?.content_updated_at).toEqual(expect.any(Number))
+
+    const conv = createConversation(admin.user.id, kb, '年假')
+    insertMessages(conv.id, [
+      { role: 'user', content: '年假几天？', tool_calls: null, tool_call_id: null, seq: 0 },
+      { role: 'assistant', content: '年假为每年 10 天，见 `请假制度.md:1`。', tool_calls: null, tool_call_id: null, seq: 1 },
+    ])
+    const fresh = () => request(app).get(`/api/conversations/${conv.id}/freshness`).set(auth).expect(200)
+    expect((await fresh()).body.stale).toEqual([])
+
+    // 时间精度是秒：等过一秒再改，保证"修改晚于回答"
+    await new Promise(resolve => setTimeout(resolve, 1100))
+    await request(app).patch(`/api/kbs/${kb}/docs/${doc.id}/text`).set(auth)
+      .send({ title: '请假制度（新）', content: '年假为每年 10 天。' }).expect(200)
+    expect((await fresh()).body.stale).toEqual([])    // 只改标题
+
+    await request(app).patch(`/api/kbs/${kb}/docs/${doc.id}/text`).set(auth)
+      .send({ title: '请假制度', content: '年假为每年 15 天。' }).expect(200)
+    const stale = (await fresh()).body.stale
+    expect(stale).toEqual([{ doc_id: doc.id, name: '请假制度.md', updated_at: expect.any(Number), answered_at: expect.any(Number) }])
+    expect(stale[0].updated_at).toBeGreaterThan(stale[0].answered_at)
+
+    // 权限：别人的对话不能查；对话不存在
+    await request(app).post('/api/admin/users').set(auth).send({ username: 'fresh_outsider', password: 'Outsider@123', role: 'user' }).expect(201)
+    const outsider = await login('fresh_outsider', 'Outsider@123')
+    await request(app).get(`/api/conversations/${conv.id}/freshness`).set('Authorization', `Bearer ${outsider.token}`).expect(403)
+    await request(app).get('/api/conversations/999999/freshness').set(auth).expect(404)
+    await request(app).get(`/api/conversations/${conv.id}/freshness`).expect(401)
+  })
+})
+
 describe('引用核验接口', () => {
   it('按知识库读出引用的原文，核对数字；不能借出处读别的知识库或任意路径', async () => {
     const admin = await login('admin', 'Admin@123')

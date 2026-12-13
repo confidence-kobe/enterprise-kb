@@ -1147,6 +1147,50 @@ html[data-theme="dark"] .kb-item.active { color: var(--sb-accent); }
 .cite-verify-warn { background: var(--amber-lt); color: var(--amber); }
 .cite-verify-none { border: 1px dashed var(--border-strong); color: var(--text-2); }
 
+/* 出处卡片上的"N 天前更新" */
+.cite-card-updated { color: var(--muted); white-space: nowrap; flex-shrink: 0; font-size: 12px; }
+.cite-card-updated::before { content: '·'; margin: 0 4px; }
+
+/* 历史对话的依据在回答之后更新过 */
+.stale-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  width: calc(100% - 48px);   /* 和消息正文对齐：消息两侧各有 24 内边距 */
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--amber-lt);
+  color: var(--amber);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.stale-banner > .icon { margin-top: 3px; flex-shrink: 0; }
+.stale-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stale-title { font-weight: 600; }
+.stale-text { color: var(--text-2); }
+.stale-docs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.stale-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.stale-doc:hover { border-color: var(--border-strong); }
+.stale-doc .icon { width: 14px; height: 14px; color: var(--muted); flex-shrink: 0; }
+.stale-doc > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stale-doc-time { color: var(--muted); white-space: nowrap; }
+
 /* 答不上来时：问题已记下 + 最接近的资料 */
 .notfound-help {
   display: flex;

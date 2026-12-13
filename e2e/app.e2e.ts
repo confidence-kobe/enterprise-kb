@@ -193,6 +193,32 @@ test('suggested questions on the home page come from real document headings', as
   expect(errors).toEqual([])
 })
 
+test('an old conversation warns when its cited documents were updated afterwards', async ({ page, request }) => {
+  const errors = trackErrors(page)
+  const kb = await (await request.post('/api/kbs', { headers: auth(), data: { name: '新鲜度测试' } })).json()
+  const doc = await (await request.post(`/api/kbs/${kb.id}/docs/text`, { headers: auth(), data: { title: '请假制度', content: '年假为每年 10 天。' } })).json()
+  await signIn(page, await apiLogin(request, 'admin', ADMIN_PASSWORD))
+  await page.goto('/')
+  await page.locator('.kb-item', { hasText: '新鲜度测试' }).click()
+  await page.fill('#question-input', '年假几天？请给出处')
+  await page.keyboard.press('Enter')
+  // 出处卡片显示文档更新时间
+  await expect(page.locator('.msg-assistant').last().locator('.cite-card')).toContainText('今天更新')
+
+  // 回答之后修改文档内容（时间精度是秒，先等一秒）
+  await page.waitForTimeout(1100)
+  await request.patch(`/api/kbs/${kb.id}/docs/${doc.id}/text`, { headers: auth(), data: { title: '请假制度', content: '年假为每年 15 天。' } })
+
+  await page.reload()
+  await page.locator('.kb-item', { hasText: '新鲜度测试' }).click()
+  await page.locator('.conv-item', { hasText: '年假几天' }).click()
+  const banner = page.locator('.stale-banner')
+  await expect(banner).toContainText('这段对话的依据已更新')
+  await banner.locator('.stale-doc', { hasText: '请假制度.md' }).click()
+  await expect(page.locator('#src-modal-content')).toContainText('年假为每年 15 天')
+  expect(errors).toEqual([])
+})
+
 test('shows a knowledge base overview instead of a text dump', async ({ page, request }) => {
   const errors = trackErrors(page)
   await signIn(page, await apiLogin(request, 'admin', ADMIN_PASSWORD))
