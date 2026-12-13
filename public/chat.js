@@ -7,6 +7,7 @@
  *   renderMd                渲染 Markdown，并把 `文件名:行号` 变成可点击的出处
  *   openSrcPreview          点击出处后打开原文，定位到被引用的行
  *   verifyAnswer            回答显示完后，把数字和原话拿去和引用的原文比对，对上标绿、对不上标黄
+ *   showNotFoundHelp        答不上来时：告诉用户问题已记下，并列出最接近的资料，不让对话停在死路
  *   loadConversations …     左侧对话历史：分组、搜索、置顶、重命名、批量删除
  *
  * 登录信息存在 localStorage（kb_token、kb_user），每个请求通过 auth() 带上 Token。
@@ -266,16 +267,28 @@ async function loadKbs() {
   }
 }
 
-function renderWelcomeChips(kb) {
+/**
+ * 首页「可以这样问」：从这个知识库文档的小标题生成的真实问题（/api/kbs/:id/suggestions，不调用大模型），
+ * 例如文档里有"住宿标准"，就建议问"住宿标准是多少？"。每天换一批。
+ * 请求失败或知识库里没有可用的标题时，退回到几句通用问法。
+ */
+async function renderWelcomeChips(kb) {
   const hintsEl  = document.getElementById('welcome-hints')
   const chipsEl  = document.getElementById('welcome-chips')
   if (!hintsEl || !chipsEl) return
+  chipsEl.innerHTML = ''
+  hintsEl.style.display = 'none'
+  if (!(kb.doc_count > 0)) return
 
-  const suggestions = [
-    `总结「${kb.name}」的要点`,
-    '有哪些需要特别注意的规定？',
-    '有没有具体的操作步骤？',
-  ]
+  let suggestions = []
+  try {
+    const res = await fetch(`/api/kbs/${kb.id}/suggestions`, { headers: auth() })
+    if (res.ok) suggestions = (await res.json()).items ?? []
+  } catch { /* 用下面的通用问法 */ }
+  if (currentKb?.id !== kb.id) return   // 加载期间已经切到别的知识库
+  if (!suggestions.length) {
+    suggestions = [`总结「${kb.name}」的要点`, '有哪些需要特别注意的规定？', '有没有具体的操作步骤？']
+  }
 
   chipsEl.innerHTML = ''
   suggestions.forEach(text => {
@@ -289,7 +302,7 @@ function renderWelcomeChips(kb) {
     })
     chipsEl.appendChild(chip)
   })
-  hintsEl.style.display = kb.doc_count > 0 ? '' : 'none'
+  hintsEl.style.display = ''
 }
 
 /**
@@ -641,6 +654,7 @@ async function readSSE(response, { toolsLog, responseText, cursorEl, row, copyBt
           cursorEl.remove()
           renderMd(responseText, responseText.dataset.raw ?? '', false, { usedTools: !!toolsLog.querySelector('.tool-call') })
           verifyAnswer(responseText, responseText.dataset.raw ?? '')
+          showNotFoundHelp(responseText, question)
           if (Array.isArray(ev.messages)) history = [...history, ...ev.messages]
           updateHistoryCount()
           row.querySelector('.msg-meta-info').textContent = ev.context?.truncated
@@ -919,6 +933,12 @@ function renderMd(el, raw, streaming, { usedTools = false } = {}) {
   decorateCitations(el, { streaming, usedTools })
 }
 
+/** 出处里的文件名 → 文档；可能写原始文件名、存储文件名，或带路径 */
+function lookupCitedDoc(ref) {
+  const basename = ref.split(/[/\\]/).pop() ?? ref
+  return kbDocMap.get(ref.toLowerCase()) ?? kbDocMap.get(basename.toLowerCase())
+}
+
 /**
  * 把回答里形如 `文件名:行号` 的出处换成编号 ①②，并在回答下方列出来源卡片。
  * 同一处出处（同一文件同一行）重复出现时共用一个编号。点编号或卡片都会在右侧打开原文。
@@ -935,13 +955,13 @@ function decorateCitations(el, { streaming, usedTools }) {
     const m = text.includes('://') ? null : text.match(SOURCE_REF_RE)
     if (!m) return
     const basename = m[1].split(/[/\\]/).pop() ?? m[1]
-    const doc = kbDocMap.get(m[1].toLowerCase()) ?? kbDocMap.get(basename.toLowerCase())
+    const doc = lookupCitedDoc(m[1])
     const name = doc?.name ?? basename
     const line = Number(m[2])
     const key = `${doc?.id ?? name}:${line}`
     if (!indexByKey.has(key)) {
       indexByKey.set(key, sources.length)
-      sources.push({ key, name, line, doc })
+      sources.push({ key, name, line, doc, ref: m[1] })
     }
     const n = indexByKey.get(key) + 1
     const btn = document.createElement('button')
@@ -980,6 +1000,11 @@ function decorateCitations(el, { streaming, usedTools }) {
   el.querySelectorAll('[data-cite]').forEach(node => node.addEventListener('click', () => {
     const src = sources[Number(node.dataset.cite) - 1]
     if (!src) return
+    // 渲染时文档列表可能还没加载完（刚切换知识库就提问），点击时再查一次
+    if (!src.doc) {
+      src.doc = lookupCitedDoc(src.ref)
+      if (src.doc) el.querySelectorAll(`.cite-card[data-cite="${node.dataset.cite}"]`).forEach(c => { c.classList.remove('is-missing'); c.title = '在右侧查看原文' })
+    }
     if (!src.doc) { showToast(`「${src.name}」暂时无法预览`, 'error'); return }
     document.querySelectorAll('.cite-num.is-active, .cite-card.is-active').forEach(x => x.classList.remove('is-active'))
     el.querySelectorAll(`[data-cite="${node.dataset.cite}"]`).forEach(x => x.classList.add('is-active'))
@@ -1078,6 +1103,59 @@ function renderVerifySummary(el, summary) {
   if (!text) return
   el.insertAdjacentHTML('beforeend',
     `<div class="cite-verify cite-verify-${tone}">${tone === 'ok' ? ICONS.check : ICONS.info}<span>${escHtml(text)}</span></div>`)
+}
+
+/**
+ * 答不上来时不让对话停在死路上：
+ *   1. 回答里有"未找到相关内容"（系统提示词要求模型这么说），说明这个问题已经计入「待补知识」，
+ *      明确告诉用户"已经记下"，以及补上后在哪里能看到
+ *   2. 用这个问题在知识库里做一次全文检索，列出最接近的几份资料，点开直接看原文
+ * 只是换了说法（"没有找到"等）的回答不一定计入待补知识，所以只列资料，不说"已记下"。
+ */
+const NOT_FOUND_MARKER = '未找到相关内容'
+const NOT_FOUND_RE = /未找到相关内容|没有找到|找不到/
+
+async function showNotFoundHelp(el, question) {
+  const raw = el.dataset.raw ?? ''
+  if (!question?.trim() || !currentKb || !NOT_FOUND_RE.test(raw)) return
+  const isAll = currentKb.id === 'all'
+  const box = document.createElement('div')
+  box.className = 'notfound-help'
+  if (raw.includes(NOT_FOUND_MARKER)) {
+    box.innerHTML = `<div class="notfound-title">${ICONS.inbox}<span>这个问题已经记下</span></div>
+      <div class="notfound-text">${isAll
+        ? '管理员会在管理台的「待补知识」里看到它。'
+        : `「${escHtml(currentKb.name)}」的负责人补上答案后，它会出现在这个知识库首页的「最近补充」里。`}</div>`
+  }
+  el.appendChild(box)
+  if (isAll) { if (!box.childElementCount) box.remove(); return }
+
+  let results = []
+  try {
+    const res = await fetch(`/api/kbs/${currentKb.id}/search/docs?mode=question&q=${encodeURIComponent(question.slice(0, 200))}&limit=8`, { headers: auth() })
+    if (res.ok) results = await res.json()
+  } catch { /* 检索失败就不列，不影响阅读回答 */ }
+  const seen = new Set()
+  const nearest = (Array.isArray(results) ? results : []).filter(r => !seen.has(r.doc_id) && seen.add(r.doc_id)).slice(0, 3)
+  if (!el.isConnected) return
+  if (!nearest.length) { if (!box.childElementCount) box.remove(); return }
+
+  const sub = document.createElement('div')
+  sub.className = 'notfound-sub'
+  sub.textContent = '最接近的资料，也许有你要的线索：'
+  box.appendChild(sub)
+  for (const r of nearest) {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'notfound-doc'
+    // 片段是文档原文：先转义，再把 >>> <<< 高亮标记换成 <mark>，文档里的 HTML 只会显示成文字
+    const plain = (r.snippet ?? '').replace(/(^|\s)#{1,6}\s+/g, '$1').replace(/\*\*/g, '')   // 去掉 Markdown 标题和加粗符号
+    const snippet = escHtml(plain).replace(/&gt;&gt;&gt;/g, '<mark>').replace(/&lt;&lt;&lt;/g, '</mark>')
+    btn.innerHTML = `<span class="notfound-doc-name">${ICONS.file}<span>${escHtml(r.original_name)}</span><span class="notfound-doc-loc">第 ${Number(r.chunk_line) || 1} 行</span></span>
+      <span class="notfound-doc-snippet">${snippet}</span>`
+    btn.addEventListener('click', () => openSrcPreview(r.doc_id, r.original_name, Number(r.chunk_line) || 1))
+    box.appendChild(btn)
+  }
 }
 
 /* ── 辅助 ─────────────────────────────────────────── */
@@ -1392,10 +1470,12 @@ async function loadConversation(conv) {
 /** 打开历史对话时，用保存的消息重新画出聊天记录（只画用户问题和最终回答，工具调用过程不重放） */
 function rebuildChatUI(msgs) {
   let usedTools = false   // 这个问题的回答过程中是否检索过文档
+  let question = ''       // 这条回答对应的问题（答不上来时用它找最接近的资料）
   for (let i = 0; i < msgs.length; i++) {
     const msg = msgs[i]
     if (msg.role === 'user' && msg.content) {
       appendUserMessage(msg.content)
+      question = msg.content
       usedTools = false
     } else if (msg.role === 'assistant') {
       if (msg.tool_calls?.length) usedTools = true
@@ -1405,6 +1485,7 @@ function rebuildChatUI(msgs) {
         responseText.dataset.raw = msg.content
         renderMd(responseText, msg.content, false, { usedTools })
         verifyAnswer(responseText, msg.content)
+        showNotFoundHelp(responseText, question)
         if (copyBtn) copyBtn.classList.remove('hidden')
       }
       // 只有 tool_calls 的消息不单独显示，需要时在后面的 tool_result 里展示

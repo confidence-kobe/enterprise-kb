@@ -104,6 +104,27 @@ test('opens the cited line when a source with a Chinese file name is clicked', a
   expect(errors).toEqual([])
 })
 
+test('a source cited before the document list finished loading can still be opened', async ({ page, request }) => {
+  const errors = trackErrors(page)
+  await signIn(page, await apiLogin(request, 'admin', ADMIN_PASSWORD))
+  // 故意让文档列表晚 1.5 秒返回：回答出来时出处还对不上文档，点击时应该再查一次
+  await page.route(/\/api\/kbs\/\d+\/docs(\?|$)/, async route => {
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    await route.continue()
+  })
+  await page.goto('/')
+  await page.locator('.kb-item', { hasText: '人事制度' }).click()
+  await page.fill('#question-input', '年假多少天？要出处')
+  await page.keyboard.press('Enter')
+  const card = page.locator('.msg-assistant').last().locator('.cite-card')
+  await expect(card).toHaveCount(1)
+  await page.waitForResponse(/\/api\/kbs\/\d+\/docs(\?|$)/)
+  await card.click()
+  await expect(page.locator('#src-modal')).toBeVisible()
+  await expect(page.locator('#src-modal-content .src-line-highlight')).toHaveText('年假为每年 10 天。')
+  expect(errors).toEqual([])
+})
+
 test('checks each number in the answer against the cited source', async ({ page, request }) => {
   const errors = trackErrors(page)
   await signIn(page, await apiLogin(request, 'admin', ADMIN_PASSWORD))
@@ -134,6 +155,41 @@ test('checks each number in the answer against the cited source', async ({ page,
   await page.locator('.conv-item', { hasText: '年假一共有几天' }).click()
   await expect(page.locator('.msg-assistant .fact-verified').first()).toHaveText('10')
   await expect(page.locator('.msg-assistant .fact-mismatch').first()).toHaveText('15')
+  expect(errors).toEqual([])
+})
+
+test('an unanswered question is not a dead end: it is recorded and the nearest documents are listed', async ({ page, request }) => {
+  const errors = trackErrors(page)
+  await signIn(page, await apiLogin(request, 'admin', ADMIN_PASSWORD))
+  await page.goto('/')
+  await page.locator('.kb-item', { hasText: '人事制度' }).click()
+
+  // 测试用的模拟模型遇到"补贴"会回答"未找到相关内容"；"年假"能在《请假制度》里检索到
+  await page.fill('#question-input', '年假补贴怎么算？')
+  await page.keyboard.press('Enter')
+  const help = page.locator('.msg-assistant').last().locator('.notfound-help')
+  await expect(help).toContainText('这个问题已经记下')
+  await expect(help).toContainText('最近补充')
+  const doc = help.locator('.notfound-doc').first()
+  await expect(doc).toContainText('请假制度.md')
+  await expect(doc.locator('mark')).toContainText('年假')
+  await doc.click()
+  await expect(page.locator('#src-modal')).toBeVisible()
+  await expect(page.locator('#src-modal-content')).toContainText('年假为每年 10 天')
+  expect(errors).toEqual([])
+})
+
+test('suggested questions on the home page come from real document headings', async ({ page, request }) => {
+  const errors = trackErrors(page)
+  const kb = await (await request.post('/api/kbs', { headers: auth(), data: { name: '差旅制度' } })).json()
+  await request.post(`/api/kbs/${kb.id}/docs/text`, { headers: auth(), data: { title: '出差管理', content: '# 出差管理办法\n\n## 住宿标准\n\n一线城市每晚 600 元。' } })
+  await signIn(page, await apiLogin(request, 'admin', ADMIN_PASSWORD))
+  await page.goto('/')
+  await page.locator('.kb-item', { hasText: '差旅制度' }).click()
+  const chip = page.locator('#welcome-chips .welcome-chip', { hasText: '住宿标准是多少？' })
+  await expect(chip).toBeVisible()
+  await chip.click()
+  await expect(page.locator('#question-input')).toHaveValue('住宿标准是多少？')
   expect(errors).toEqual([])
 })
 
