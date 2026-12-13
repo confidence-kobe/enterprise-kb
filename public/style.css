@@ -1147,6 +1147,47 @@ html[data-theme="dark"] .kb-item.active { color: var(--sb-accent); }
 .cite-verify-warn { background: var(--amber-lt); color: var(--amber); }
 .cite-verify-none { border: 1px dashed var(--border-strong); color: var(--text-2); }
 
+/* 答不上来时：问题已记下 + 最接近的资料 */
+.notfound-help {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.notfound-title { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
+.notfound-title .icon { color: var(--accent); }
+.notfound-text { color: var(--text-2); }
+.notfound-sub { color: var(--muted); margin-top: 2px; }
+.notfound-title + .notfound-text + .notfound-sub { padding-top: 8px; border-top: 1px solid var(--border); }
+.notfound-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .12s, background .12s;
+}
+.notfound-doc:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.notfound-doc-name { display: flex; align-items: center; gap: 6px; font-weight: 500; min-width: 0; }
+.notfound-doc-name > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notfound-doc-name .icon { width: 14px; height: 14px; color: var(--muted); flex-shrink: 0; }
+.notfound-doc-loc { color: var(--muted); font-weight: 400; white-space: nowrap; margin-left: auto; }
+.notfound-doc-snippet { color: var(--text-2); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.notfound-doc-snippet mark { background: var(--amber-lt); color: inherit; border-radius: 2px; padding: 0 1px; }
+
 /* 旧版的行内出处样式（兼容降级渲染） */
 .source-ref { font-family: var(--font-mono); font-size: .85em; background: var(--cite-bg); color: var(--cite-text); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
 

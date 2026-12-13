@@ -50,6 +50,7 @@ import { registerDocRoutes } from './routes/docs.js'
 import { registerStatsRoutes } from './routes/stats.js'
 import { registerQaRoutes } from './routes/qa.js'
 import { registerCitationRoutes } from './routes/citations.js'
+import { registerSuggestionRoutes } from './routes/suggestions.js'
 import { registerSearchRoutes } from './routes/search.js'
 import { registerMcpRoutes } from './routes/mcp.js'
 import { kbExecutor } from './kbExecutor.js'
@@ -133,6 +134,7 @@ registerStatsRoutes(app)
 registerConversationRoutes(app)
 registerQaRoutes(app)
 registerCitationRoutes(app)
+registerSuggestionRoutes(app)
 registerSearchRoutes(app)
 registerMcpRoutes(app)
 

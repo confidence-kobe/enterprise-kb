@@ -1517,6 +1517,53 @@ describe('待补知识的处理状态', () => {
   })
 })
 
+describe('按提问找最接近的资料', () => {
+  it('mode=question 把中文提问拆成关键词再搜；不传时按原样搜', async () => {
+    const admin = await login('admin', 'Admin@123')
+    const auth = { Authorization: `Bearer ${admin.token}` }
+    const kb = (await request(app).post('/api/kbs').set(auth).send({ name: '最接近资料库' }).expect(201)).body.id as number
+    await request(app).post(`/api/kbs/${kb}/docs/text`).set(auth)
+      .send({ title: '请假制度', content: '# 请假制度\n\n年假为每年 10 天，可顺延至次年 3 月。' }).expect(201)
+    const search = (q: string, mode?: string) =>
+      request(app).get(`/api/kbs/${kb}/search/docs`).set(auth).query(mode ? { q, mode } : { q }).expect(200)
+
+    // 整句中文当成一个短语搜不到；按提问模式能找到《请假制度》
+    expect((await search('年假补贴怎么算？')).body).toEqual([])
+    const found = (await search('年假补贴怎么算？', 'question')).body
+    expect(found[0]).toMatchObject({ original_name: '请假制度.md' })
+    expect(found[0].snippet).toContain('>>>年假<<<')
+    // 只剩问法用词时不搜
+    expect((await search('怎么办？', 'question')).body).toEqual([])
+  })
+})
+
+describe('首页示例问题', () => {
+  it('从文档小标题生成问题；没有标题时用文档名；需要能读取知识库', async () => {
+    const admin = await login('admin', 'Admin@123')
+    const auth = { Authorization: `Bearer ${admin.token}` }
+    const kb = (await request(app).post('/api/kbs').set(auth).send({ name: '示例问题库' }).expect(201)).body.id as number
+    const get = (who: Record<string, string> = auth, id = kb) => request(app).get(`/api/kbs/${id}/suggestions`).set(who)
+
+    expect((await get().expect(200)).body.items).toEqual([])
+    await request(app).post(`/api/kbs/${kb}/docs/text`).set(auth)
+      .send({ title: '出差管理', content: '# 出差管理办法\n\n## 一、总则\n\n## 二、审批流程\n\n## 三、住宿标准\n\n正文。' }).expect(201)
+    const items = (await get().expect(200)).body.items as string[]
+    // 两个标题各生成一个问题，第三个用文档名补
+    expect([...items].sort()).toEqual(['《出差管理》的要点是什么？', '住宿标准是多少？', '审批流程是怎样的？'].sort())
+    expect(items.some(q => q.includes('总则'))).toBe(false)
+
+    const plain = (await request(app).post('/api/kbs').set(auth).send({ name: '无标题库' }).expect(201)).body.id as number
+    await request(app).post(`/api/kbs/${plain}/docs/text`).set(auth).send({ title: '员工手册', content: '没有任何标题的正文。' }).expect(201)
+    expect((await get(auth, plain).expect(200)).body.items).toEqual(['《员工手册》的要点是什么？'])
+
+    await request(app).post('/api/admin/users').set(auth).send({ username: 'suggest_outsider', password: 'Outsider@123', role: 'user' }).expect(201)
+    const outsider = await login('suggest_outsider', 'Outsider@123')
+    await get({ Authorization: `Bearer ${outsider.token}` }).expect(403)
+    await get(auth, 999999).expect(404)
+    await request(app).get(`/api/kbs/${kb}/suggestions`).expect(401)
+  })
+})
+
 describe('引用核验接口', () => {
   it('按知识库读出引用的原文，核对数字；不能借出处读别的知识库或任意路径', async () => {
     const admin = await login('admin', 'Admin@123')

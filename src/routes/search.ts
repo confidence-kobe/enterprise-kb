@@ -2,6 +2,7 @@
  * 搜索：知识库内文档内容搜索、重建索引、对话搜索。
  */
 
+import { questionKeywords } from '../questionTerms.js'
 import type { Express } from 'express'
 import * as path from 'node:path'
 import * as fs from 'node:fs'
@@ -21,7 +22,10 @@ export function registerSearchRoutes(app: Express): void {
     if (!canUserAccessKb(req.user!.userId, kbId) && req.user!.role !== 'admin') {
       res.status(403).json({ error: '无权限' }); return
     }
-    const q     = String(req.query.q ?? '').trim()
+    // mode=question：q 是一句中文提问，先取关键词再搜（聊天页"答不上来时找最接近的资料"用）；
+    // 不传时按原样搜，管理台的文档搜索就是这样用的
+    const raw   = String(req.query.q ?? '').trim()
+    const q     = req.query.mode === 'question' ? questionKeywords(raw).join(' ') : raw
     const limit = Math.min(Number(req.query.limit) || 10, 30)
     if (q.length < 1) { res.json([]); return }
     res.json(searchDocContent(kbId, q, limit))
