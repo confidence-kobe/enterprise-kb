@@ -119,6 +119,8 @@ test('a source cited before the document list finished loading can still be open
   const card = page.locator('.msg-assistant').last().locator('.cite-card')
   await expect(card).toHaveCount(1)
   await page.waitForResponse(/\/api\/kbs\/\d+\/docs(\?|$)/)
+  // 列表一到，卡片就补上了更新时间
+  await expect(card).toContainText('更新')
   await card.click()
   await expect(page.locator('#src-modal')).toBeVisible()
   await expect(page.locator('#src-modal-content .src-line-highlight')).toHaveText('年假为每年 10 天。')
@@ -376,6 +378,40 @@ test('knowledge base owners see the gaps tab for their own knowledge bases only'
   await signIn(page, await apiLogin(request, 'gap_nobody', 'Nobody@12345'))
   await page.goto('/manage.html')
   await expect(page.locator('#gaps-tab')).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test('knowledge base owners get a weekly report of their own knowledge bases', async ({ page, request }) => {
+  const errors = trackErrors(page)
+  await request.post('/api/admin/users', { headers: auth(), data: { username: 'weekly_owner', password: 'Owner@12345', role: 'user' } })
+  await request.post('/api/admin/users', { headers: auth(), data: { username: 'weekly_nobody', password: 'Nobody@12345', role: 'user' } })
+  const owner = await apiLogin(request, 'weekly_owner', 'Owner@12345')
+  const ownerAuth = { Authorization: `Bearer ${owner.token}` }
+  await request.post('/api/kbs', { headers: ownerAuth, data: { name: '周报测试库' } })
+
+  // 所有者问一个答不上来的问题（模拟模型遇到"补贴"会回答未找到）
+  await signIn(page, owner)
+  await page.goto('/')
+  await page.fill('#question-input', '交通补贴怎么报？')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.msg-assistant').last()).toContainText('未找到相关内容')
+
+  await page.goto('/manage.html')
+  await expect(page.locator('#weekly-tab')).toBeVisible()
+  await page.click('[data-tab=weekly]')
+  const card = page.locator('.weekly-card', { hasText: '周报测试库' })
+  await expect(card.locator('.weekly-headline')).toContainText('本周 1 个提问')
+  await expect(card.locator('.weekly-headline')).toContainText('新冒出 1 个没答上的问题')
+  await expect(card).toContainText('交通补贴怎么报？')
+  // 只看得到自己的知识库
+  await expect(page.locator('.weekly-card')).toHaveCount(1)
+  await card.getByRole('button', { name: '去补充' }).click()
+  await expect(page.locator('#tab-gaps')).toBeVisible()
+
+  // 没有知识库的人没有这个标签
+  await signIn(page, await apiLogin(request, 'weekly_nobody', 'Nobody@12345'))
+  await page.goto('/manage.html')
+  await expect(page.locator('#weekly-tab')).toBeHidden()
   expect(errors).toEqual([])
 })
 

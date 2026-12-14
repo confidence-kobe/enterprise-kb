@@ -1603,6 +1603,46 @@ describe('依据新鲜度', () => {
   })
 })
 
+describe('知识库周报', () => {
+  it('统计本周问答，列出没答上的问题；所有者只看自己的，管理员看全部', async () => {
+    const { createAuditEvent } = await import('../src/db.ts')
+    const admin = await login('admin', 'Admin@123')
+    const adminAuth = { Authorization: `Bearer ${admin.token}` }
+    await request(app).post('/api/admin/users').set(adminAuth).send({ username: 'weekly_owner', password: 'Owner@12345', role: 'user' }).expect(201)
+    await request(app).post('/api/admin/users').set(adminAuth).send({ username: 'weekly_nobody', password: 'Nobody@12345', role: 'user' }).expect(201)
+    const owner = await login('weekly_owner', 'Owner@12345')
+    const ownerAuth = { Authorization: `Bearer ${owner.token}` }
+    const kb = (await request(app).post('/api/kbs').set(ownerAuth).send({ name: '周报库' }).expect(201)).body.id as number
+    const adminKb = (await request(app).post('/api/kbs').set(adminAuth).send({ name: '管理员的周报库' }).expect(201)).body.id as number
+
+    // 两次提问：一次答上、一次没答上
+    for (let i = 0; i < 2; i++) createAuditEvent({ userId: owner.user.id, action: 'qa.ask', entityType: 'kb', kbId: kb })
+    const conv = createConversation(owner.user.id, kb, 'q')
+    insertMessages(conv.id, [
+      { role: 'user', content: '年假几天？', tool_calls: null, tool_call_id: null, seq: 0 },
+      { role: 'assistant', content: '年假 10 天。', tool_calls: null, tool_call_id: null, seq: 1 },
+      { role: 'user', content: '团建预算多少？', tool_calls: null, tool_call_id: null, seq: 2 },
+      { role: 'assistant', content: '抱歉，知识库中未找到相关内容。', tool_calls: null, tool_call_id: null, seq: 3 },
+    ])
+
+    const mine = (await request(app).get('/api/weekly-report').set(ownerAuth).expect(200)).body
+    expect(mine.items.map((r: { kb_id: number }) => r.kb_id)).toEqual([kb])
+    const r = mine.items[0]
+    expect(r).toMatchObject({ kb_name: '周报库', questions: { this: 2, last: 0 }, answer_rate: { this: 50, last: null } })
+    expect(r.new_gaps.map((g: { question: string }) => g.question)).toEqual(['团建预算多少？'])
+    expect(r.headline).toContain('本周 2 个提问，答上 50%')
+
+    // 管理员看全部；指定别人的知识库 403；没有知识库的人是空列表
+    const all = (await request(app).get('/api/weekly-report').set(adminAuth).expect(200)).body.items.map((x: { kb_id: number }) => x.kb_id)
+    expect(all).toEqual(expect.arrayContaining([kb, adminKb]))
+    await request(app).get('/api/weekly-report').set(ownerAuth).query({ kbId: adminKb }).expect(403)
+    expect((await request(app).get('/api/weekly-report').set(ownerAuth).query({ kbId: kb }).expect(200)).body.items).toHaveLength(1)
+    const nobody = await login('weekly_nobody', 'Nobody@12345')
+    expect((await request(app).get('/api/weekly-report').set('Authorization', `Bearer ${nobody.token}`).expect(200)).body.items).toEqual([])
+    await request(app).get('/api/weekly-report').expect(401)
+  })
+})
+
 describe('引用核验接口', () => {
   it('按知识库读出引用的原文，核对数字；不能借出处读别的知识库或任意路径', async () => {
     const admin = await login('admin', 'Admin@123')
