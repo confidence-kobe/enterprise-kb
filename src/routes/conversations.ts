@@ -12,6 +12,7 @@ import {
 } from '../db.js'
 import { audit } from '../access.js'
 import { deserializeMessage } from '../messageCodec.js'
+import { redactServerPaths } from '../redact.js'
 import { citedNames } from '../citationCheck.js'
 import { docNameIndex, findCitedDoc } from '../documentStore.js'
 
@@ -82,7 +83,8 @@ export function registerConversationRoutes(app: Express): void {
       res.status(403).json({ error: '无权限' }); return
     }
     const rows = listMessages(conv.id)
-    res.json(rows.map(deserializeMessage))
+    // 工具调用和工具结果里有服务器上的文件路径，发给浏览器前去掉
+    res.json(redactServerPaths(rows.map(deserializeMessage)))
   })
 
   app.delete('/api/conversations/batch', requireAuth, (req: AuthRequest, res) => {

@@ -844,6 +844,10 @@ Referrer-Policy: same-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
+### 不向浏览器暴露服务器路径
+
+知识库的真实存储目录只留在服务端：知识库接口去掉 `storage_path`，文档内容搜索去掉 `file_path`，问答 SSE 事件和历史消息经 `redactServerPaths`（`src/redact.ts`）去掉 `STORAGE_PATH` 前缀。前端的出处跳转只用文件名，不受影响。
+
 ### 文件上传防护
 
 - 扩展名白名单，不在白名单里的格式（如 .exe、.php）被拒绝，并告诉用户哪些文件被跳过以及原因
@@ -960,7 +964,7 @@ npm start        # 生产：运行 dist/server.js
 
 ### CI 与发布
 
-- `.github/workflows/ci.yml`：`npm ci` → `npm run check`（编译 + 测试 + 依赖审计），浏览器测试作为单独的任务。
+- `.github/workflows/ci.yml`：`npm ci` → `npm run check`（编译 + 测试 + 依赖审计），浏览器测试作为单独的任务；另有一个任务构建 Docker 镜像，以生产模式启动并等 `/healthz` 返回，再确认用默认管理员密码启动会被拒绝。
 - `.github/workflows/release.yml`：推送 `v*` tag 时重新检查、打包，并从 `CHANGELOG.md` 提取对应版本的说明发布 GitHub Release。流程见 `RELEASE.md`。
 - Dependabot 每周检查 npm 依赖和 GitHub Actions 的更新。
 

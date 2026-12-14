@@ -130,12 +130,11 @@ GitHub Actions 的 CI 配置在：
 .github/workflows/ci.yml
 ```
 
-它会运行：
+它有三项检查，全部通过才能合并：
 
-```bash
-npm ci
-npm run check
-```
+- 编译、测试和依赖审计：`npm ci` 后运行 `npm run check`。
+- 浏览器测试：`npm run test:e2e`，使用模拟大模型。
+- Docker 镜像：构建镜像，以生产模式启动并等健康检查通过，再确认用默认管理员密码启动会被拒绝。
 
 ## API 与 MCP
 
@@ -171,5 +170,6 @@ claude mcp add --transport http enterprise-kb https://kb.example.com/mcp \
 
 ## 技术文档
 
+- [HANDOFF.md](HANDOFF.md)：交接手册。项目现状、文档地图、上线前的真实模型验证、日常运维、改代码和发版流程、已知局限、以后可以做什么。**接手项目先读这一份。**
 - [GUIDE.md](GUIDE.md)：代码导读，推荐的阅读顺序、一次提问在代码里的完整路径、设计取舍和已知局限。第一次读代码从这里开始。
 - [TECHNICAL.md](TECHNICAL.md)：架构、数据库、检索算法、OCR、MCP 等实现细节。

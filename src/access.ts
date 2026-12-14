@@ -22,10 +22,12 @@ export function canWriteKb(kbId: number, user: AuthRequest['user']): boolean {
  * 返回给前端的知识库信息。不能管理的人看不到同步文件夹路径：
  * 那是服务器上的真实路径，暴露出去会泄露服务器的目录结构。
  */
-export function publicKb(kb: KnowledgeBase, user: AuthRequest['user']): KnowledgeBase & { can_write: boolean } {
+export function publicKb(kb: KnowledgeBase, user: AuthRequest['user']): Omit<KnowledgeBase, 'storage_path'> & { can_write: boolean } {
   const can_write = canWriteKb(kb.id, user)
-  if (canManageKb(kb, user)) return { ...kb, can_write }
-  return { ...kb, sync_source_path: null, sync_last_at: null, sync_last_result: null, can_write }
+  // storage_path 是知识库在服务器上的存储目录，谁都用不到，一律不返回
+  const { storage_path: _storagePath, ...rest } = kb
+  if (canManageKb(kb, user)) return { ...rest, can_write }
+  return { ...rest, sync_source_path: null, sync_last_at: null, sync_last_result: null, can_write }
 }
 
 /** 同上：同步来的文档，源文件路径只给能管理知识库的人看 */

@@ -44,6 +44,7 @@ git push origin v1.0.1
 - `dist/` 里编译好的服务端代码
 - `public/`
 - 含升级说明的 `CHANGELOG.md`
+- 交接手册 `HANDOFF.md`
 - 随项目提供的 `packages/claude-tools-kit/dist/`
 - 运行和部署所需的元数据
 

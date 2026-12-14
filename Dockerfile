@@ -5,7 +5,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/claude-tools-kit ./packages/claude-tools-kit
 
-RUN npm ci
+# 跳过依赖的安装脚本：npm 会对带 binding.gyp 的 better-sqlite3 强行现场编译，
+# 而精简镜像里没有 Python 和编译器。better-sqlite3 13 自带 Linux 预编译文件，不需要编译；
+# 其余带安装脚本的只有 tesseract.js（打印赞助信息）和开发依赖 esbuild（最后会被删掉）。
+# CI 的「Docker image build」任务会真正启动镜像、打开数据库，确认这一点没坏。
+RUN npm ci --ignore-scripts
 
 COPY tsconfig.json ./
 COPY src ./src

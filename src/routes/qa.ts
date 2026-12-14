@@ -2,6 +2,7 @@
  * 问答：单个知识库的流式问答（SSE）和跨知识库联合问答。
  */
 
+import { redactServerPaths } from '../redact.js'
 import type { Express } from 'express'
 import * as path from 'node:path'
 import { audit } from '../access.js'
@@ -81,7 +82,7 @@ export function registerQaRoutes(app: Express): void {
     res.setHeader('X-Accel-Buffering', 'no')
     res.flushHeaders()
 
-    const send = (data: object) => res.write(`data: ${JSON.stringify(data)}\n\n`)
+    const send = (data: object) => res.write(`data: ${JSON.stringify(redactServerPaths(data))}\n\n`)   // 去掉服务器路径再发给浏览器
 
     // 每 15 秒发送 SSE 注释保活，防止企业代理因空闲超时断开连接
     const keepalive = setInterval(() => {
@@ -171,7 +172,7 @@ export function registerQaRoutes(app: Express): void {
     res.setHeader('X-Accel-Buffering', 'no')
     res.flushHeaders()
 
-    const send = (data: object) => res.write(`data: ${JSON.stringify(data)}\n\n`)
+    const send = (data: object) => res.write(`data: ${JSON.stringify(redactServerPaths(data))}\n\n`)   // 去掉服务器路径再发给浏览器
     const keepalive = setInterval(() => { try { res.write(': keepalive\n\n') } catch { clearInterval(keepalive) } }, 15_000)
     const abortCtrl = new AbortController()
     res.on('close', () => { abortCtrl.abort(); clearInterval(keepalive) })
