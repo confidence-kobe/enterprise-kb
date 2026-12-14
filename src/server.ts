@@ -51,6 +51,7 @@ import { registerStatsRoutes } from './routes/stats.js'
 import { registerQaRoutes } from './routes/qa.js'
 import { registerCitationRoutes } from './routes/citations.js'
 import { registerSuggestionRoutes } from './routes/suggestions.js'
+import { registerWeeklyRoutes } from './routes/weekly.js'
 import { registerSearchRoutes } from './routes/search.js'
 import { registerMcpRoutes } from './routes/mcp.js'
 import { kbExecutor } from './kbExecutor.js'
@@ -143,6 +144,7 @@ registerMcpRoutes(app)
 registerApiKeyRoutes(app)
 registerAdminRoutes(app)
 registerGapRoutes(app, { kbExecutor })
+registerWeeklyRoutes(app)
 registerBackupRoutes(app)
 
 registerConfigRoutes(app)

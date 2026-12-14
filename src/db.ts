@@ -514,6 +514,53 @@ export function listKbsForUser(userId: number): KnowledgeBase[] {
   `).all(userId, userId) as KnowledgeBase[]
 }
 
+export interface KbActivity {
+  /** 提问次数（审计日志 qa.ask：网页、接口、MCP 都算） */
+  questions: number
+  /** 网页问答的最终回答条数（不含中间带工具调用的消息） */
+  answers: number
+  /** 其中回答"未找到相关内容"的条数 */
+  notFound: number
+  positive: number
+  negative: number
+}
+
+/** 一个知识库在 [from, to) 时间段内的问答情况，周报用 */
+export function getKbActivity(kbId: number, from: number, to: number): KbActivity {
+  const asks = db.prepare(`
+    SELECT COUNT(*) AS n FROM audit_events
+    WHERE action = 'qa.ask' AND kb_id = ? AND created_at >= ? AND created_at < ?
+  `).get(kbId, from, to) as { n: number }
+  const answers = db.prepare(`
+    SELECT COUNT(*) AS total, SUM(CASE WHEN m.content LIKE ? THEN 1 ELSE 0 END) AS not_found
+    FROM messages m JOIN conversations c ON c.id = m.conversation_id
+    WHERE c.kb_id = ? AND m.role = 'assistant' AND m.tool_calls IS NULL
+      AND m.content IS NOT NULL AND m.content != '' AND m.created_at >= ? AND m.created_at < ?
+  `).get(`%${NOT_FOUND_MARKER}%`, kbId, from, to) as { total: number; not_found: number | null }
+  const feedback = db.prepare(`
+    SELECT
+      SUM(CASE WHEN f.rating =  1 THEN 1 ELSE 0 END) AS positive,
+      SUM(CASE WHEN f.rating = -1 THEN 1 ELSE 0 END) AS negative
+    FROM response_feedback f JOIN conversations c ON c.id = f.conversation_id
+    WHERE c.kb_id = ? AND COALESCE(f.updated_at, f.created_at) >= ? AND COALESCE(f.updated_at, f.created_at) < ?
+  `).get(kbId, from, to) as { positive: number | null; negative: number | null }
+  return {
+    questions: asks.n,
+    answers: answers.total,
+    notFound: answers.not_found ?? 0,
+    positive: feedback.positive ?? 0,
+    negative: feedback.negative ?? 0,
+  }
+}
+
+/** 一个知识库 since 之后的网页问答最终回答原文，用来统计哪些文档被引用过 */
+export function listAnswerContents(kbId: number, since: number): string[] {
+  return (db.prepare(`
+    SELECT m.content FROM messages m JOIN conversations c ON c.id = m.conversation_id
+    WHERE c.kb_id = ? AND m.role = 'assistant' AND m.content IS NOT NULL AND m.created_at >= ?
+  `).all(kbId, since) as Array<{ content: string }>).map(r => r.content)
+}
+
 export function getAllKbs(): KnowledgeBase[] {
   return db.prepare('SELECT * FROM knowledge_bases ORDER BY created_at DESC').all() as KnowledgeBase[]
 }

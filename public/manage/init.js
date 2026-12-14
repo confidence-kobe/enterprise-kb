@@ -36,6 +36,7 @@ loadKbs()
 initTabs()
 
 initGapsTab()
+initWeeklyTab()
 
 initApiAccess()
 

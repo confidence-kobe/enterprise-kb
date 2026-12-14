@@ -32,6 +32,7 @@ async function loadKbs() {
     renderKbList()
     renderDocKbSelect()
     updateGapsTabVisibility()
+    updateWeeklyTabVisibility()
     applyInitialManageRoute()
     if (isAdmin && document.getElementById('tab-inbox').classList.contains('active')) loadInbox()
     else if (isAdmin) loadInbox({ countOnly: true })

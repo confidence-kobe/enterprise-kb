@@ -98,6 +98,7 @@ public/            前端：index.html + chat.js（问答页）、manage.html + 
 | 引用核验 | `src/citationCheck.ts`（比对规则）、`src/routes/citations.ts`（接口）、`public/chat.js` 的 `verifyAnswer()`（标记） |
 | 答不上来时 / 首页示例问题 | `public/chat.js` 的 `showNotFoundHelp()`、`renderWelcomeChips()`；`src/questionTerms.ts`、`src/suggestions.ts` |
 | 依据新鲜度 | `src/routes/conversations.ts` 的 `freshness` 接口；`public/chat.js` 的 `showStaleNotice()`；`documents.content_updated_at` |
+| 知识库周报 | `src/weeklyReport.ts`（规则）、`src/routes/weekly.ts`（接口）、`public/manage/weekly.js`（页面） |
 | 版本历史 | `src/routes/docs.ts` 的"编辑现有文本文档"一节，`src/db.ts` 的"文本文档历史版本" |
 | 备份 | `src/backup.ts`、`src/backupScheduler.ts` |
 | 大模型能用哪些工具、能访问什么 | `src/tools.ts`、`src/toolScope.ts` |

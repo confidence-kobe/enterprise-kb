@@ -4,7 +4,7 @@
  *
  * 管理控制台（manage.html）是原生 JS，没有框架和构建步骤。功能拆在 public/manage/ 下，
  * manage.html 按下面的顺序用 <script> 依次加载，它们共享同一个全局作用域：
- *   core → kbs → inbox → docs → versions → users → audit → feedback → gaps → settings → apikeys → init
+ *   core → kbs → inbox → docs → versions → users → audit → feedback → gaps → settings → apikeys → weekly → init
  *
  * 每个功能文件的写法：initXxx() 负责绑定事件，loadXxx() 负责请求数据并渲染。
  *
@@ -96,6 +96,7 @@ function initTabs() {
       if (btn.dataset.tab === 'audit' && isAdmin) loadAuditLog(false)
       if (btn.dataset.tab === 'feedback' && isAdmin) loadFeedbackTab()
       if (btn.dataset.tab === 'gaps') loadKnowledgeGaps()
+      if (btn.dataset.tab === 'weekly') loadWeeklyReport()
       if (btn.dataset.tab === 'settings' && isAdmin) loadBackups()
       if (btn.dataset.tab === 'api') loadApiKeys()
     })

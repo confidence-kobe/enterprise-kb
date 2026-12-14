@@ -90,6 +90,10 @@ const kbDocMap = new Map()  // 文件名（小写）→ { id, name }
 
 function indexKbDocs(docs) {
   kbDocMap.clear()
+  try { return fillDocMap(docs) } finally { upgradeCitationCards() }
+}
+
+function fillDocMap(docs) {
   for (const d of docs) {
     // updated：文档内容最后修改时间（秒），出处卡片上显示"N 天前更新"
     const entry = { id: d.id, name: d.original_name, updated: d.content_updated_at ?? d.uploaded_at ?? null }
@@ -945,6 +949,22 @@ function fmtUpdated(ts) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} 更新`
 }
 
+/**
+ * 文档列表晚于回答到达（刚切换知识库就提问）时，已经画出来的出处卡片对不上文档：
+ * 列表一到，就把这些卡片补全（去掉"无法预览"、补上更新时间）。点击时还会再查一次，见 decorateCitations。
+ */
+function upgradeCitationCards() {
+  document.querySelectorAll('.cite-card[data-ref]').forEach(card => {
+    const doc = lookupCitedDoc(card.dataset.ref)
+    if (!doc) return
+    card.classList.remove('is-missing')
+    card.title = '在右侧查看原文'
+    if (doc.updated && !card.querySelector('.cite-card-updated')) {
+      card.insertAdjacentHTML('beforeend', `<span class="cite-card-updated">${escHtml(fmtUpdated(doc.updated))}</span>`)
+    }
+  })
+}
+
 /** 出处里的文件名 → 文档；可能写原始文件名、存储文件名，或带路径 */
 function lookupCitedDoc(ref) {
   const basename = ref.split(/[/\\]/).pop() ?? ref
@@ -994,6 +1014,7 @@ function decorateCitations(el, { streaming, usedTools }) {
       card.type = 'button'
       card.className = 'cite-card' + (src.doc ? '' : ' is-missing')
       card.dataset.cite = String(i + 1)
+      card.dataset.ref = src.ref   // 文档列表晚到时，upgradeCitationCards 靠它补全卡片
       const updated = src.doc?.updated ? `<span class="cite-card-updated">${escHtml(fmtUpdated(src.doc.updated))}</span>` : ''
       card.innerHTML = `<span class="cite-num">${i + 1}</span><span class="cite-card-name">${escHtml(src.name)}</span><span class="cite-card-loc">第 ${src.line} 行</span>${updated}`
       card.title = src.doc ? '在右侧查看原文' : '这份文档暂时无法预览'

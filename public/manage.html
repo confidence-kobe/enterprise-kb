@@ -43,6 +43,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>
           <span class="tab-label">待补知识</span><span class="nav-count hidden" id="gaps-count"></span>
         </button>
+        <button class="tab-btn" data-tab="weekly" id="weekly-tab" style="display:none">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 18h6"/></svg>
+          <span class="tab-label">周报</span>
+        </button>
         <button class="tab-btn" data-tab="feedback" id="feedback-tab" style="display:none">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span class="tab-label">反馈</span>
@@ -254,6 +258,18 @@
     </div>
 
     <!-- 回答反馈标签 -->
+    <!-- 周报标签：管理员和知识库所有者可见 -->
+    <div class="tab-panel" id="tab-weekly">
+      <div class="section-header">
+        <div>
+          <h1 class="page-title">周报</h1>
+          <div class="weekly-range" id="weekly-range"></div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="weekly-refresh-btn">刷新</button>
+      </div>
+      <div id="weekly-list" class="weekly-cards"></div>
+    </div>
+
     <!-- 待补知识标签：管理员和知识库所有者可见 -->
     <div class="tab-panel" id="tab-gaps">
       <div class="section-header">
@@ -643,17 +659,18 @@
 
   <div id="toast" class="hidden"></div>
   <script src="icons.js?v=2"></script>
-  <script src="manage/core.js?v=35"></script>
-  <script src="manage/kbs.js?v=35"></script>
-  <script src="manage/inbox.js?v=35"></script>
-  <script src="manage/docs.js?v=35"></script>
-  <script src="manage/versions.js?v=35"></script>
-  <script src="manage/users.js?v=35"></script>
-  <script src="manage/audit.js?v=35"></script>
-  <script src="manage/feedback.js?v=35"></script>
-  <script src="manage/gaps.js?v=35"></script>
-  <script src="manage/settings.js?v=35"></script>
-  <script src="manage/apikeys.js?v=35"></script>
-  <script src="manage/init.js?v=35"></script>
+  <script src="manage/core.js?v=36"></script>
+  <script src="manage/kbs.js?v=36"></script>
+  <script src="manage/inbox.js?v=36"></script>
+  <script src="manage/docs.js?v=36"></script>
+  <script src="manage/versions.js?v=36"></script>
+  <script src="manage/users.js?v=36"></script>
+  <script src="manage/audit.js?v=36"></script>
+  <script src="manage/feedback.js?v=36"></script>
+  <script src="manage/gaps.js?v=36"></script>
+  <script src="manage/settings.js?v=36"></script>
+  <script src="manage/apikeys.js?v=36"></script>
+  <script src="manage/weekly.js?v=36"></script>
+  <script src="manage/init.js?v=36"></script>
 </body>
 </html>
