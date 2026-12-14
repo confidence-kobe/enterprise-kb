@@ -144,6 +144,13 @@ function findInDoc(lines: string[], fact: { text: string; kind: 'number' | 'quot
   return null
 }
 
+/** 回答里引用过的文件名（去重，按出现顺序）。用于判断历史回答的依据后来有没有更新 */
+export function citedNames(answer: string): string[] {
+  const names: string[] = []
+  for (const s of splitSentences(answer)) for (const r of s.refs) if (!names.includes(r.name)) names.push(r.name)
+  return names
+}
+
 /** 核验一条回答。readDoc 由调用方提供（路由里按知识库读文件），所以这里不依赖数据库和磁盘 */
 export function checkCitations(answer: string, readDoc: DocReader): CitationReport {
   const sentences = splitSentences(answer)

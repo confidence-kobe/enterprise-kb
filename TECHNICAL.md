@@ -194,7 +194,7 @@ kb_access             kb_id + user_id（成员，多对多）
 documents             id · kb_id · filename · original_name · size · uploaded_at
                       source_type（upload/text/sync）· source_path · source_mtime · source_size
                       index_version · index_status · index_error · indexed_at
-                      summary · ocr_pages
+                      summary · ocr_pages · content_updated_at
 conversations         id · kb_id · user_id · title · is_pinned · created_at · updated_at
 messages              id · conversation_id · role · content · tool_calls · tool_call_id · seq
 response_feedback     id · conversation_id · user_id · rating · 差评原因与问答快照 · created_at
@@ -655,6 +655,13 @@ return { response, turns, messages }
 前端（`chat.js` 的 `verifyAnswer`）按顺序在正文里找到这些信息并标记：绿色下划线可点击打开原文那一行，黄色表示没找到，灰色虚线表示没有出处，末尾附一行小结。
 
 读文档时，出处里的文件名只用来在**本知识库**的文档列表里查表（原始文件名、存储文件名、提取出的 .txt 名），文件路径由服务端按文档记录拼出，所以不能借出处读别的知识库或任意路径。单份文档超过 5 MB、一条回答引用超过 20 份文档时不再读取。
+
+### 依据新鲜度
+
+`documents.content_updated_at` 记录文档内容最后一次变化的时间：新建文档、编辑文本文档（只改标题不算）、恢复历史版本、文件夹同步更新时写入。升级时旧文档用上传时间和最后一次保存历史版本的时间中较晚的那个回填。
+
+- 出处卡片（`chat.js` 的 `decorateCitations`）显示"N 天前更新"，数据来自文档列表接口。
+- 打开历史对话时，前端调用 `GET /api/conversations/:id/freshness`：服务端取出这段对话里每条回答引用的文件名（`citationCheck.ts` 的 `citedNames`），在该对话所属知识库里找到文档，凡是 `content_updated_at` 晚于这条回答时间的，返回 `{ doc_id, name, updated_at, answered_at }`。前端在对话顶部提示"依据已更新"。权限和读对话消息相同（本人或管理员）。
 
 ### 答不上来时 & 首页示例问题
 

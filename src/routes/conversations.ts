@@ -8,10 +8,12 @@ import { requireAuth } from '../auth.js'
 import type { AuthRequest } from '../auth.js'
 import {
   canUserAccessKb, countConversations, listConversations, createConversation, getConversationById,
-  listMessages, deleteConversation, updateConversationTitle, pinConversation, upsertFeedback, FEEDBACK_REASONS,
+  listMessages, deleteConversation, listDocs, updateConversationTitle, pinConversation, upsertFeedback, FEEDBACK_REASONS,
 } from '../db.js'
 import { audit } from '../access.js'
 import { deserializeMessage } from '../messageCodec.js'
+import { citedNames } from '../citationCheck.js'
+import { docNameIndex, findCitedDoc } from '../documentStore.js'
 
 export function registerConversationRoutes(app: Express): void {
   app.get('/api/kbs/:id/conversations', requireAuth, (req: AuthRequest, res) => {
@@ -42,6 +44,35 @@ export function registerConversationRoutes(app: Express): void {
       res.status(403).json({ error: '无权限' }); return
     }
     res.json(conv)
+  })
+
+  /**
+   * 依据新鲜度：这段对话里的回答引用过的文档，有没有在回答之后被修改过（编辑、恢复版本、同步更新）。
+   * 有的话前端在对话顶部提示"依据已更新，下面的回答可能已过时"。
+   * 出处里的文件名只在这段对话所属知识库的文档列表里查。
+   */
+  app.get('/api/conversations/:convId/freshness', requireAuth, (req: AuthRequest, res) => {
+    const conv = getConversationById(Number(req.params.convId))
+    if (!conv) { res.status(404).json({ error: '对话不存在' }); return }
+    if (conv.user_id !== req.user!.userId && req.user!.role !== 'admin') {
+      res.status(403).json({ error: '无权限' }); return
+    }
+    const index = docNameIndex(listDocs(conv.kb_id))
+    const stale = new Map<number, { doc_id: number; name: string; updated_at: number; answered_at: number }>()
+    for (const m of listMessages(conv.id)) {
+      if (m.role !== 'assistant' || !m.content) continue
+      for (const name of citedNames(m.content)) {
+        const doc = findCitedDoc(index, name)
+        const updated = doc?.content_updated_at ?? 0
+        if (!doc || updated <= m.created_at) continue
+        const prev = stale.get(doc.id)
+        // 同一份文档被多条回答引用时，记最早那条回答的时间
+        if (!prev || m.created_at < prev.answered_at) {
+          stale.set(doc.id, { doc_id: doc.id, name: doc.original_name, updated_at: updated, answered_at: m.created_at })
+        }
+      }
+    }
+    res.json({ stale: [...stale.values()] })
   })
 
   app.get('/api/conversations/:convId/messages', requireAuth, (req: AuthRequest, res) => {
