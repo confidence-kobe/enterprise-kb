@@ -44,6 +44,7 @@ jobs:
             CHANGELOG.md \
             DEPLOYMENT.md \
             RELEASE.md \
+            HANDOFF.md \
             AGENTS.md \
             SECURITY_OWNERSHIP.md \
             Dockerfile \

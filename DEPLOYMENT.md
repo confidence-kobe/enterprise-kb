@@ -45,6 +45,8 @@ npm start
 
 ## Docker
 
+镜像要在**完整的源码目录**里构建（`git clone`，或 GitHub Release 页面自动附带的 Source code 压缩包）。发布流程生成的 `enterprise-kb-vX.Y.Z.tar.gz` 只有编译好的代码、没有 `src/`，在里面执行 `docker build` 会失败；用它部署时按上面的 `npm start` 方式运行。
+
 构建镜像：
 
 ```bash

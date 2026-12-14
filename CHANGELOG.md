@@ -37,6 +37,7 @@
 
 ### 内部整理
 
+- 新增交接手册 `HANDOFF.md`：项目现状、文档地图、上线前的真实模型验证清单、日常运维、改代码和发版流程、已知局限、以后可以做什么。项目从这一版起进入维护阶段。
 - 依赖升级：better-sqlite3 13.2.0、undici 8.14.1、mammoth 1.13.1、vitest 5.1.2。marked 18.4.1 发布不满一周，暂不升级。从 v1.4.0 升级的检查（`scripts/upgrade-check.mjs`）19 项全部通过。
 - CI 新增「Docker image build」任务：构建镜像、以生产模式启动并等健康检查通过，再确认用默认管理员密码启动会被拒绝。以前 Docker 镜像只在发布时才构建，问题要到发版才发现。
 - 拆分过大的 `server.ts`（2596 行 → 246 行，现在只负责装配和启动）：全部 71 条路由按功能拆到 `src/routes/` 下 13 个文件（认证、接口密钥、知识库、文档、统计、对话、问答、搜索、MCP、管理员、待补知识、备份、模型配置）；运行配置（`config.ts`）、权限与审计（`access.ts`）、限速（`rateLimit.ts`）、环境变量读取（`env.ts`）、对话消息转换（`messageCodec.ts`）、问答执行器（`kbExecutor.ts`）、后台索引队列（`indexQueue.ts`）、文件夹同步（`folderSync.ts`）、上传配置（`upload.ts`）、文件类型限制（`fileTypes.ts`）、文档文件善后（`documentStore.ts`）独立成模块。不改变任何接口和行为：拆分前后 71 条路由的清单、运行时的注册顺序逐条一致，原有测试一字未改全部通过。
