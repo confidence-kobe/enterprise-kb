@@ -61,3 +61,40 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  docker:
+    name: Docker image build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t enterprise-kb:ci .
+
+      # 用生产模式真正启动一次，确认镜像能跑起来、健康检查能通
+      - name: Start container and wait for /healthz
+        run: |
+          docker run -d --name kb -p 8080:8080 \
+            -e JWT_SECRET="$(openssl rand -hex 32)" \
+            -e ADMIN_PASSWORD="Ci-$(openssl rand -hex 8)" \
+            enterprise-kb:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/healthz; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs kb
+          exit 1
+
+      # 生产环境必须拒绝默认的管理员密码（启动检查不能被改掉）
+      - name: Refuse to start with the default admin password
+        run: |
+          set +e
+          out=$(timeout 60 docker run --rm -e JWT_SECRET="$(openssl rand -hex 32)" -e ADMIN_PASSWORD=Admin@123 enterprise-kb:ci 2>&1)
+          rc=$?
+          set -e
+          echo "$out" | tail -5
+          # 0 = 正常退出，124 = 60 秒内一直在运行：两种都说明没有被拒绝
+          if [ "$rc" -eq 0 ] || [ "$rc" -eq 124 ]; then echo "默认管理员密码没有被拒绝"; exit 1; fi
+          echo "$out" | grep -q "ADMIN_PASSWORD"

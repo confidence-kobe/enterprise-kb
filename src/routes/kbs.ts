@@ -34,7 +34,7 @@ export function registerKbRoutes(app: Express): void {
     updateKbStoragePath(kb.id, realPath)
     audit(req, 'kb.create', 'kb', { entityId: kb.id, kbId: kb.id, detail: { name: name.trim() } })
 
-    res.status(201).json({ ...kb, storage_path: realPath, can_write: true })
+    res.status(201).json(publicKb({ ...kb, storage_path: realPath }, req.user))
   })
 
   app.get('/api/kbs/:id', requireAuth, (req: AuthRequest, res) => {

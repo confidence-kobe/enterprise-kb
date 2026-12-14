@@ -1643,6 +1643,56 @@ describe('知识库周报', () => {
   })
 })
 
+describe('服务器路径不发给浏览器', () => {
+  it('知识库信息、文档搜索、问答过程、历史消息里都没有服务器的存储目录', async () => {
+    const { STORAGE_PATH } = await import('../src/config.ts')
+    const { LLMExecutor } = await import('../src/executor.ts')
+    const admin = await login('admin', 'Admin@123')
+    const auth = { Authorization: `Bearer ${admin.token}` }
+    const created = await request(app).post('/api/kbs').set(auth).send({ name: '路径库' }).expect(201)
+    const kb = created.body.id as number
+    expect(created.body).not.toHaveProperty('storage_path')
+    expect(created.body.can_write).toBe(true)
+    await request(app).post(`/api/kbs/${kb}/docs/text`).set(auth).send({ title: '请假制度', content: '年假为每年 10 天。' }).expect(201)
+
+    const leaks = (body: unknown) => JSON.stringify(body).includes(STORAGE_PATH)
+    const one = await request(app).get(`/api/kbs/${kb}`).set(auth).expect(200)
+    expect(one.body).not.toHaveProperty('storage_path')
+    expect(leaks((await request(app).get('/api/kbs').set(auth).expect(200)).body)).toBe(false)
+    const found = await request(app).get(`/api/kbs/${kb}/search/docs`).set(auth).query({ q: '年假' }).expect(200)
+    expect(found.body[0]).toMatchObject({ original_name: '请假制度.md' })
+    expect(found.body[0]).not.toHaveProperty('file_path')
+
+    // 问答：模拟模型读了一个文件，工具调用和结果里都带着完整路径
+    const filePath = `${STORAGE_PATH}/kb_${kb}/1729_ab3.md`
+    const run = vi.spyOn(LLMExecutor.prototype, 'run').mockImplementation(async function (this: unknown) {
+      const onEvent = (this as { config: { onEvent?: (e: unknown) => void } }).config.onEvent
+      onEvent?.({ type: 'tool_call', name: 'Read', input: { file_path: filePath } })
+      onEvent?.({ type: 'tool_result', name: 'Read', output: `文件路径：${filePath}\n1\t年假为每年 10 天。`, isError: false })
+      onEvent?.({ type: 'text', text: '年假 10 天。' })
+      return {
+        response: '年假 10 天。', turns: 1,
+        messages: [
+          { role: 'assistant', content: null, tool_calls: [{ id: 't1', type: 'function', function: { name: 'Read', arguments: JSON.stringify({ file_path: filePath }) } }] },
+          { role: 'tool', tool_call_id: 't1', content: `文件路径：${filePath}` },
+          { role: 'assistant', content: '年假 10 天。' },
+        ],
+      } as never
+    })
+    try {
+      const sse = await request(app).post(`/api/kbs/${kb}/ask`).set(auth).send({ question: '年假几天？' }).expect(200)
+      expect(sse.text).toContain(`kb_${kb}/1729_ab3.md`)       // 相对路径还在，前端能显示读了哪个文件
+      expect(sse.text).not.toContain(STORAGE_PATH)
+      const done = sse.text.split('\n\n').filter(p => p.startsWith('data: ')).map(p => JSON.parse(p.slice(6))).find(e => e.type === 'done')
+      const msgs = await request(app).get(`/api/conversations/${done.conversationId}/messages`).set(auth).expect(200)
+      expect(msgs.body.length).toBeGreaterThan(1)
+      expect(leaks(msgs.body)).toBe(false)
+    } finally {
+      run.mockRestore()
+    }
+  })
+})
+
 describe('引用核验接口', () => {
   it('按知识库读出引用的原文，核对数字；不能借出处读别的知识库或任意路径', async () => {
     const admin = await login('admin', 'Admin@123')

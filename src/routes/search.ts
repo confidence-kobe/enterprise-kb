@@ -28,7 +28,8 @@ export function registerSearchRoutes(app: Express): void {
     const q     = req.query.mode === 'question' ? questionKeywords(raw).join(' ') : raw
     const limit = Math.min(Number(req.query.limit) || 10, 30)
     if (q.length < 1) { res.json([]); return }
-    res.json(searchDocContent(kbId, q, limit))
+    // file_path 是服务器上的真实路径，前端用不到，不返回
+    res.json(searchDocContent(kbId, q, limit).map(({ file_path: _serverPath, ...r }) => r))
   })
 
   /** 手动触发知识库 FTS5 重建索引 */
