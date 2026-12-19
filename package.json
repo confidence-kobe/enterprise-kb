@@ -39,7 +39,7 @@
     "mammoth": "^1.13.1",
     "marked": "^18.2.0",
     "multer": "^2.5.0",
-    "officeparser": "^8.7.1",
+    "officeparser": "^8.9.0",
     "openai": "^7.57.0",
     "pdf-parse": "^2.4.5",
     "tesseract.js": "^7.0.0",
