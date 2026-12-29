@@ -341,7 +341,7 @@ PRAGMA foreign_keys = ON;    -- 级联删除，不留孤儿数据
 每个分块携带：
   content   = "# 标题\n\n正文..."   ← 标题随块携带
   heading   = '安装说明'
-  startLine = 42                   ← 行号从 0 开始，对外显示时加 1
+  startLine = 42                   ← 库里从 0 开始存，searchDocContent 返回时统一加 1
 ```
 
 **为什么标题要随块携带？**

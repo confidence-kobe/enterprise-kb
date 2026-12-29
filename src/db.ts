@@ -1351,6 +1351,7 @@ export interface DocSearchResult {
   original_name: string
   file_path:     string
   snippet:       string
+  /** 分块在原文里的起始行号，从 1 开始，可以直接显示或写进出处 */
   chunk_line:    number
 }
 
@@ -1536,7 +1537,7 @@ export function searchDocContent(
       original_name: candidate.original_name,
       file_path: candidate.file_path,
       snippet: makeSnippet(candidate.content, query, terms),
-      chunk_line: candidate.chunk_line,
+      chunk_line: candidate.chunk_line + 1,   // 库里从 0 开始存；只在这里换算一次，调用方不要再加
     }))
 }
 
