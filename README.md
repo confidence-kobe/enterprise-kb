@@ -170,6 +170,7 @@ claude mcp add --transport http enterprise-kb https://kb.example.com/mcp \
 
 ## 技术文档
 
+- [learn/](learn/README.md)：教程。以本项目为教材，从后端基础到大模型、检索、智能体、评测和部署，配可运行的实验和交互演示。
 - [HANDOFF.md](HANDOFF.md)：交接手册。项目现状、文档地图、上线前的真实模型验证、日常运维、改代码和发版流程、已知局限、以后可以做什么。**接手项目先读这一份。**
 - [GUIDE.md](GUIDE.md)：代码导读，推荐的阅读顺序、一次提问在代码里的完整路径、设计取舍和已知局限。第一次读代码从这里开始。
 - [TECHNICAL.md](TECHNICAL.md)：架构、数据库、检索算法、OCR、MCP 等实现细节。

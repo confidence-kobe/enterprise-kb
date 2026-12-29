@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知识库拆解短片</title>
+<meta name="claude:search" content="两分钟的 3D 动画短片，拆解一个企业知识库项目：跟着一个报销问题穿过界面、权限、检索、大模型和引用核验。可以播放、暂停、拖动进度、跳章节，暂停时能转动拆解图。下方列出七件能学走的工程做法和对应的源文件。钴蓝、白纸和荧光笔黄的画面。也叫项目讲解动画、架构爆炸图。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@900&family=Noto+Sans+SC:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14161f);--ink:light-dark(#14161f,#f3f3f0);--soft:light-dark(#50535f,#b4b7c4);--rule:light-dark(#d5d6d2,#343848);--blue:#2f4fd8;--link:light-dark(#2f4fd8,#9db0ff);--mark:#ffdf3d;
+--serif:"Noto Serif SC","Songti SC","SimSun",serif;--sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+
+/* 舞台：--g 是当前底色，--f 是当前字色，都由 film.js 按时间写入 */
+#film{--g:#2f4fd8;--f:#fff;--u:min(1cqw,1.78cqh);position:relative;height:100svh;min-height:500px;overflow:hidden;background:var(--g);color:var(--f);container-type:size;user-select:none;-webkit-user-select:none}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#gl:active{cursor:grabbing}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--g) 32%,transparent 47%)}
+#text{position:absolute;left:max(20px,5cqw);top:0;bottom:92px;width:33cqw;display:flex;flex-direction:column;justify-content:center;pointer-events:none}
+#title{margin:0;font:900 clamp(27px,calc(var(--u)*3.5),76px)/1.22 var(--serif);text-wrap:balance}
+#title span{display:inline-block;white-space:pre}
+#body{margin:clamp(12px,calc(var(--u)*1.5),30px) 0 0;font-size:clamp(16px,calc(var(--u)*1.35),29px);line-height:1.7;max-width:26em;text-wrap:balance}
+#learn{margin:clamp(14px,calc(var(--u)*1.7),34px) 0 0;font-size:clamp(15px,calc(var(--u)*1.2),25px);line-height:1.6}
+.src{background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 60%/100% 86%;color:#14161f;padding:0 .35em;font-weight:700;white-space:nowrap;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#film.yellow .src{background-image:linear-gradient(#fff,#fff)}
+#list{list-style:none;margin:clamp(12px,calc(var(--u)*1.6),32px) 0 0;padding:0;font-size:clamp(14px,calc(var(--u)*1.22),26px);line-height:1.35}
+#list li{padding:.42em 0;display:flex;flex-wrap:wrap;gap:0 .7em;align-items:baseline}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;line-height:1.35;will-change:transform}
+.tag b{display:inline-block;font-size:clamp(13px,calc(var(--u)*1.12),24px);padding:.12em .5em;background:#fff;color:#14161f}
+.tag.hot b{background:var(--mark)}.tag.bad b{background:#c42b2b;color:#fff}.tag.ok b{background:#15803d;color:#fff}
+.tag small{display:table;background:var(--g);padding:0 .55em;font-size:clamp(13px,calc(var(--u)*.92),19px);margin-top:.25em}
+.tag i{position:absolute;right:100%;top:.85em;height:2px;background:currentColor;width:var(--w,0)}
+#bar{position:absolute;left:max(16px,5cqw);right:max(16px,5cqw);bottom:14px;display:grid;grid-template-columns:auto 1fr auto;gap:0 16px;align-items:center}
+#bar .btn{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+#bar .btn:hover{background:color-mix(in srgb,var(--f) 16%,transparent)}
+#play{background:var(--f);color:var(--g)}#bar #play:hover{background:var(--f);opacity:.88}
+#bar svg{width:22px;height:22px;fill:currentColor}
+#track{position:relative;height:44px}
+#segs{position:absolute;inset:19px 0 auto;display:flex;gap:3px;height:6px}
+#segs div{background:color-mix(in srgb,var(--f) 30%,transparent);position:relative;overflow:hidden}
+#segs i{position:absolute;inset:0;background:var(--f);transform-origin:0 0;transform:scaleX(0)}
+#names{position:absolute;inset:28px 0 auto;display:flex;gap:3px;font-size:13px;line-height:18px;white-space:nowrap;pointer-events:none}
+#names span{overflow:hidden;text-overflow:clip}
+#seek{position:absolute;inset:0;width:100%;height:32px;margin:0;opacity:0;cursor:pointer}
+#track:has(:focus-visible){outline:3px solid var(--mark);outline-offset:2px}
+#right{display:flex;align-items:center;gap:2px}
+#time{font-variant-numeric:tabular-nums;font-size:14px;margin-right:6px}
+#hint{position:absolute;right:max(16px,5cqw);top:16px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
+#film.paused #hint{opacity:1}
+#film.rec #bar,#film.rec #hint{display:none}#film.rec #text{bottom:0}
+@container (min-aspect-ratio:1/1){
+ .yellow #text{width:auto;right:5cqw;top:6cqh;bottom:auto!important;justify-content:flex-start}.yellow #shade{display:none}.yellow #body,.yellow #learn{max-width:none;margin-top:clamp(6px,1.2cqh,16px)}
+}
+@container (max-aspect-ratio:1/1){
+ #shade{background:linear-gradient(180deg,var(--g) 23%,transparent 31%)}
+ #text{left:20px;right:20px;width:auto;top:24px;bottom:auto;justify-content:flex-start}
+ #title{font-size:clamp(26px,6.6cqw,48px)}#body{font-size:clamp(16px,3.6cqw,22px);margin-top:10px;line-height:1.6}#learn{margin-top:10px;font-size:clamp(15px,3.4cqw,21px)}
+ #list{font-size:clamp(14px,3.3cqw,21px)}#list li{padding:.3em 0}
+ .tag small,#names,#hint,#time{display:none}
+}
+@container (max-aspect-ratio:1/1) and (max-height:620px){#body{line-height:1.45}}
+
+main{max-width:1180px;margin:0 auto;padding:clamp(40px,7vw,88px) max(20px,4vw)}
+main h2{font:900 clamp(30px,4.4vw,50px)/1.2 var(--serif);margin:0 0 14px}
+main>p{max-width:42em;color:var(--soft);margin:0 0 12px}
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:8px 44px;padding:28px 0;border-top:1px solid var(--rule)}
+main h2+p+.row,main .row:first-of-type{margin-top:34px}
+.row h3{font:900 clamp(21px,2.3vw,27px)/1.35 var(--serif);margin:0 0 12px}
+.row p{margin:0 0 10px}
+.row .go{min-height:44px;color:var(--link);font-weight:700;text-decoration:underline;text-underline-offset:5px}
+code{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.try{color:var(--soft)}.try code{color:var(--ink);border-bottom:2px solid var(--mark)}
+.limits{border-top:1px solid var(--rule);padding-top:28px}
+.limits h3{font:900 24px/1.35 var(--serif);margin:0 0 8px}.limits p{max-width:46em;margin:0 0 8px}
+@media(max-width:720px){.row{grid-template-columns:minmax(0,1fr)}#time{display:none}}
+</style>
+</head>
+<body>
+<section id="film" aria-label="项目拆解短片">
+ <canvas id="gl" role="img" aria-label="3D 动画：一个报销问题穿过知识库的每一层"></canvas>
+ <div id="shade"></div>
+ <div id="tags" aria-hidden="true"></div>
+ <div id="text"><h1 id="title">去上海出差，住宿一晚能报多少？</h1><p id="body">答案写在公司某份文件的某一行里。</p><p id="learn"></p><ol id="list" hidden></ol></div>
+ <div id="hint">暂停时可以拖动画面，转着看</div>
+ <div id="bar">
+  <button class="btn" id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="picon" d="M7 4l13 8-13 8z"/></svg></button>
+  <div id="track"><div id="segs"></div><div id="names"></div><input id="seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="播放进度"></div>
+  <div id="right"><span id="time">0:00</span>
+   <button class="btn" id="snd" aria-label="打开声音" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="sicon" d="M16 8.5l1.4-1.4 5 5-1.4 1.4zM21 7.1l1.4 1.4-5 5L16 12.1z"/></svg></button>
+   <button class="btn" id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button></div>
+ </div>
+</section>
+<main>
+ <h2>七件能学走的做法</h2>
+ <p>片子里每一幕都对应项目里真实的一个文件。每件事都配了一个能马上动手的小实验，在项目根目录运行。</p>
+ <div id="rows"></div>
+ <div class="limits"><h3>也要知道它做不到什么</h3>
+  <p>引用核验只比对阿拉伯数字和引号里的原话，“五天”这样的汉字数字不核对。核对通过说明这个数字确实在原文里，不保证模型理解对了意思。</p>
+  <p>这些功能目前只在模拟模型上测试过，正式使用前要接上真实模型，跑一次 <code>npm run eval:qa</code>。片中的 800 元和 120 元是为演示编的错误答案，600 元、100 元和行号来自项目自带的示例制度。</p></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="film.js"></script>
+</body>
+</html>
