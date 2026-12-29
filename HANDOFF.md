@@ -28,6 +28,7 @@
 | 发一个新版本 | [RELEASE.md](RELEASE.md) |
 | 每个版本改了什么 | [CHANGELOG.md](CHANGELOG.md) |
 | 改代码要遵守的约定（语言、验证、安全红线） | [AGENTS.md](AGENTS.md) |
+| 系统地学会这个项目用到的所有技术（改名或删除源文件后，用 `node learn/check.mjs` 看教程要不要跟着改） | [learn/](learn/README.md) |
 | 问答质量评测怎么跑、怎么换成自己的文档 | [eval/README.md](eval/README.md) |
 
 ## 三、上线前必须做的一件事：用真实模型验证

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>迷你知识库</title>
+<style>
+  :root { --ink: #14161f; --muted: #5c606e; --line: #d5d7dd; --blue: #2f4fd8; --bg: #f3f3f1; --card: #fff; --ok: #17723f; --bad: #a3271c }
+  * { box-sizing: border-box }
+  body { margin: 0; font: 16px/1.7 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink); background: var(--bg) }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px }
+  h1 { font-size: 24px; margin: 0 } h2 { font-size: 17px; margin: 0 0 12px }
+  input, textarea, button { font: inherit; border-radius: 8px; border: 1px solid var(--line); padding: 10px 12px; min-height: 44px }
+  input, textarea { width: 100%; background: #fff; color: inherit } textarea { min-height: 96px; resize: vertical }
+  button { background: var(--blue); border-color: var(--blue); color: #fff; cursor: pointer; white-space: nowrap } button:disabled { opacity: .5; cursor: default }
+  :focus-visible { outline: 3px solid #9db0ff; outline-offset: 1px }
+  form { display: grid; gap: 10px } .row { display: flex; gap: 10px } .row input { flex: 1; min-width: 0 }
+  .muted { color: var(--muted); font-size: 14px; margin: 8px 0 0 } .error { color: var(--bad) } [hidden] { display: none !important }
+  #answer { white-space: pre-wrap; min-height: 28px; margin: 12px 0 0 } #docs { margin: 0; padding-left: 20px }
+  .fact { display: inline-block; border: 1px solid; border-radius: 6px; padding: 2px 8px; margin: 8px 8px 0 0; font-size: 14px; color: var(--bad) } .fact.ok { color: var(--ok) }
+</style>
+</head>
+<body>
+<main>
+  <h1>迷你知识库</h1>
+  <section id="login"><h2>登录</h2>
+    <form><input name="name" placeholder="用户名" autocomplete="username" aria-label="用户名" required>
+      <input name="password" type="password" placeholder="密码（启动时打印在终端里）" autocomplete="current-password" aria-label="密码" required>
+      <button>登录</button><p class="muted error" role="alert"></p></form></section>
+  <div id="app" hidden>
+    <section><h2>提问</h2>
+      <form id="ask"><div class="row"><input name="question" placeholder="例如：住宿标准 一线城市" aria-label="问题" required><button>提问</button></div></form>
+      <p class="muted" id="steps"></p><p id="answer" aria-live="polite"></p><div id="facts"></div></section>
+    <section><h2>资料</h2><ul id="docs"></ul>
+      <form id="add" style="margin-top:12px"><input name="name" placeholder="文件名，例如 考勤制度.md" aria-label="文件名" required>
+        <textarea name="text" placeholder="把内容粘贴到这里，用 # 开头写标题" aria-label="内容" required></textarea><button>存入知识库</button><p class="muted" role="status"></p></form></section>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s)
+let token = null                                   // 只放在内存里，刷新页面就要重新登录
+const api = (path, body) => fetch(path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body) })
+const fields = form => Object.fromEntries(new FormData(form))
+
+$('#login form').onsubmit = async e => {
+  e.preventDefault()
+  const res = await api('/api/login', fields(e.target)), data = await res.json()
+  if (!res.ok) { $('#login .error').textContent = data.error; return }
+  token = data.token; $('#login').hidden = true; $('#app').hidden = false; loadDocs(); $('#ask input').focus()
+}
+async function loadDocs() {
+  const docs = await (await api('/api/docs')).json()
+  $('#docs').replaceChildren(...docs.map(d => Object.assign(document.createElement('li'), { textContent: `${d.name}（${d.size} 字）` })))
+}
+$('#add').onsubmit = async e => {
+  e.preventDefault()
+  const res = await api('/api/docs', fields(e.target)), data = await res.json()
+  $('#add .muted').textContent = res.ok ? `已存入，切成 ${data.chunks} 段` : data.error
+  if (res.ok) { e.target.reset(); loadDocs() }
+}
+$('#ask').onsubmit = async e => {
+  e.preventDefault()
+  const btn = $('#ask button'); btn.disabled = true
+  $('#steps').textContent = '正在想…'; $('#answer').textContent = ''; $('#facts').replaceChildren()
+  try {
+    const res = await api('/api/ask', fields(e.target))
+    if (!res.ok) throw new Error((await res.json()).error)
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = ''
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break
+      buf += dec.decode(value, { stream: true })
+      const parts = buf.split('\n\n'); buf = parts.pop()
+      for (const p of parts) if (p.startsWith('data: ')) handle(JSON.parse(p.slice(6)))
+    }
+  } catch (err) { $('#steps').textContent = err.message }
+  btn.disabled = false
+}
+function handle(ev) {
+  if (ev.type === 'tool') $('#steps').textContent = `检索了：${ev.query}`
+  if (ev.type === 'text') $('#answer').textContent += ev.text          // textContent：模型写什么都不会被当成代码
+  if (ev.type === 'error') $('#steps').textContent = ev.message
+  if (ev.type === 'done' && $('#steps').textContent === '正在想…') $('#steps').textContent = '没有检索，直接回答的'
+  if (ev.type === 'done') $('#facts').replaceChildren(...ev.facts.map(f => Object.assign(document.createElement('span'), { className: `fact ${f.status === '已核对' ? 'ok' : ''}`, textContent: `${f.text} ${f.status}` })))
+}
+</script>
+</body>
+</html>

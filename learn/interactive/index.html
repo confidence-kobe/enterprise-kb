@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>原理演示台</title>
+<meta name="claude:search" content="十一个可以动手拨弄的原理演示，配合企业知识库教程使用。内容有事件循环、JWT、路径检查、猜下一个字、流式输出、分块、三字索引、BM25、向量、智能体和引用核对。拖动滑块、修改输入或点按钮，立刻看到结果。也可以叫 RAG 与 AI 智能体的交互式讲解。">
+<style>
+:root {
+  --bg: #e6e7e3; --card: #fbfbf9; --ink: #14161f; --muted: #555a68; --line: #cfd1cb; --soft: #eff0ec;
+  --blue: #2f4fd8; --on-blue: #fff; --mark: #ffdf3d; --on-mark: #14161f; --ok: #17723f; --bad: #a92d20; --bad-bg: #fbe4e0; --ok-bg: #dff1e5;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
+  --sans: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #14161c; --card: #1d2028; --ink: #eceef2; --muted: #a9aebb; --line: #383c48; --soft: #272b35;
+  --blue: #8ea3ff; --on-blue: #10131c; --mark: #e8c92f; --on-mark: #14161f; --ok: #6fd097; --bad: #ff9a8c; --bad-bg: #43211d; --ok-bg: #183626; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #14161c; --card: #1d2028; --ink: #eceef2; --muted: #a9aebb; --line: #383c48; --soft: #272b35;
+  --blue: #8ea3ff; --on-blue: #10131c; --mark: #e8c92f; --on-mark: #14161f; --ok: #6fd097; --bad: #ff9a8c; --bad-bg: #43211d; --ok-bg: #183626; color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { scroll-behavior: smooth; scroll-padding-top: 16px }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } * { animation: none !important; transition: none !important } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.75 var(--sans); overflow-wrap: anywhere }
+main { max-width: 940px; margin: 0 auto; padding: 48px 16px 80px }
+h1, h2 { font-family: var(--serif); font-weight: 900; line-height: 1.3; text-wrap: balance } h1 { font-size: clamp(32px, 7vw, 52px); margin: 0 0 12px } h2 { font-size: 24px; margin: 0 }
+.lead { max-width: 36em; margin: 0 0 24px }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px } nav a { color: var(--blue); min-height: 44px; display: inline-flex; align-items: center }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; margin-top: 24px }
+@media (max-width: 560px) { section { padding: 18px 14px } }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap } .head span { color: var(--muted); font-size: 14px }
+.how { margin: 6px 0 18px; color: var(--muted) }
+.learn { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line) } .learn b { background: linear-gradient(transparent 58%, var(--mark) 58%); } :root[data-theme="dark"] .learn b { background: none; color: var(--mark) } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .learn b { background: none; color: var(--mark) } }
+button, input, textarea, select { font: inherit; color: inherit } button { min-height: 44px; padding: 8px 16px; border-radius: 9px; border: 1px solid var(--line); background: var(--soft); cursor: pointer }
+button.main { background: var(--blue); border-color: var(--blue); color: var(--on-blue) } button[aria-pressed="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue) } button:disabled { opacity: .45; cursor: default }
+input[type=text], textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--card); padding: 10px 12px; min-height: 44px } textarea { min-height: 88px; resize: vertical }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--blue); margin: 0 } :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px }
+label { display: block; font-size: 15px } .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center } .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px }
+.box { background: var(--soft); border-radius: 9px; padding: 12px 14px } .mono { font-family: var(--mono); font-size: 14px; line-height: 1.65; white-space: pre-wrap }
+.ok { color: var(--ok) } .bad { color: var(--bad) } .muted { color: var(--muted); font-size: 14px }
+.bars { display: grid; grid-template-columns: auto 1fr 3.5em; gap: 6px 10px; align-items: center } .bars i { display: block; height: 18px; border-radius: 0 4px 4px 0; background: var(--blue); min-width: 2px } .bars span { font-variant-numeric: tabular-nums }
+.chip { display: inline-block; border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 1px 8px; margin: 3px 4px 3px 0; font-family: var(--mono); font-size: 14px } .chip.hit { background: var(--mark); color: var(--on-mark); border-color: var(--mark) } .chip.miss { text-decoration: line-through; color: var(--muted) }
+mark { background: var(--mark); color: var(--on-mark); padding: 0 2px }
+svg { display: block; width: 100%; height: auto; touch-action: pan-y } svg text { fill: var(--ink); font: 14px var(--sans) } svg .soft { fill: var(--muted) }
+.msg { border-left: 4px solid var(--line); background: var(--soft); border-radius: 0 8px 8px 0; padding: 8px 12px; margin-top: 8px; font-size: 15px } .msg b { display: block; font-size: 14px } .msg.model { border-color: var(--blue) } .msg.code { border-color: var(--mark) } .msg.new { box-shadow: 0 0 0 2px var(--blue) }
+.chunk { border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; background: var(--soft); border-left: 4px solid var(--blue); font-size: 15px; white-space: pre-wrap }
+.spin { width: 44px; height: 44px; border-radius: 10px; background: var(--blue) }
+</style>
+</head>
+<body>
+<main>
+<h1>原理演示台</h1>
+<p class="lead">教程里最难靠文字讲清的十一件事，在这里亲手拨一拨。每一块都标了对应的章节，先玩再读，或者读完回来验证。</p>
+<nav id="nav" aria-label="演示目录"></nav>
+
+<section id="loop"><div class="head"><h2>事件循环：谁把网站卡住了</h2><span>第 1、7 章</span></div>
+<p class="how">方块代表正在被服务的其他用户。分别按两个按钮，看方块会不会停。</p>
+<div class="row"><canvas id="loopC" width="600" height="56" style="width:100%;height:56px" role="img" aria-label="来回移动的方块，代表其他用户的请求"></canvas></div>
+<div class="row" style="margin-top:10px"><button class="main" id="loopMain">在主线程算 2 秒</button><button id="loopWork">在工作线程算 2 秒</button><span id="loopOut" class="muted" role="status"></span></div>
+<p class="learn"><b>等待不占线程，计算占线程。</b>Node 只有一条主线程，解析一份大 PDF 这种死算必须搬到工作线程。</p></section>
+
+<section id="jwt"><div class="head"><h2>JWT：能读、能改、骗不过去</h2><span>第 5 章</span></div>
+<p class="how">这是一张真的登录令牌。把 user 改成 admin，看服务器认不认。</p>
+<div class="two"><div><label for="jwtP">令牌里的内容</label><textarea id="jwtP" class="mono" spellcheck="false">{"userId":7,"role":"user","tv":0}</textarea>
+<label class="row" style="margin-top:8px;min-height:44px"><input type="checkbox" id="jwtKey" style="width:20px;height:20px"> 假设我偷到了服务器的密钥</label>
+<label class="row" style="min-height:44px"><input type="checkbox" id="jwtPw" style="width:20px;height:20px"> 主人刚刚改了密码（版本号变成 1）</label></div>
+<div class="box"><div class="mono" id="jwtT"></div><p id="jwtR" role="status" style="margin:10px 0 0"></p></div></div>
+<p class="learn"><b>签名防的是篡改，不是偷看。</b>所以令牌里不能放秘密，而密钥一旦泄露，所有人都能冒充。</p></section>
+
+<section id="path"><div class="head"><h2>路径检查：哪一种真的关得住</h2><span>第 6 章</span></div>
+<p class="how">程序只允许读 /data/kb_1。选一种攻击，看四种检查各自放不放行。</p>
+<div class="row" id="pathA" role="group" aria-label="攻击方式"></div><div class="box mono" style="margin:14px 0" id="pathX"></div><div id="pathR"></div>
+<p class="learn"><b>先还原成真实路径，再比较。</b>前三种都有漏网的情况，项目用的是第四种。</p></section>
+
+<section id="next"><div class="head"><h2>大模型在做什么：猜下一个字</h2><span>第 8 章</span></div>
+<p class="how">这个小模型只读过五份虚构的公司制度，每次看最后两个字来猜下一个。点"接一个字"，再把温度调高试试。</p>
+<div class="two"><div><div class="box" id="nextT" style="min-height:92px" aria-live="polite"></div>
+<div class="row" style="margin-top:10px"><button class="main" id="nextOne">接一个字</button><button id="nextTen">接二十个字</button><button id="nextReset">重来</button></div>
+<label style="margin-top:10px">温度 <output id="nextO">1.0</output><input type="range" id="nextR" min="0" max="30" value="10"></label></div>
+<div><p class="muted" style="margin:0 0 8px">下一个字的概率</p><div class="bars" id="nextB"></div></div></div>
+<p class="learn"><b>它追求接得顺，不是说得对。</b>多接几次，你会看到读起来很顺、却在原文里不存在的规定。这就是幻觉。</p></section>
+
+<section id="sse"><div class="head"><h2>流式输出：把切碎的数据拼回来</h2><span>第 9 章</span></div>
+<p class="how">网络不管消息边界，想在哪切就在哪切。拖动滑块，一块一块地收。</p>
+<label>收到第 <output id="sseO">0</output> 块<input type="range" id="sseR" min="0" value="0"></label>
+<div class="two"><div><p class="muted" style="margin:0 0 6px">刚收到的这一块</p><div class="box mono" id="sseC" style="min-height:76px"></div><p class="muted" style="margin:12px 0 6px">缓冲区里还凑不齐的部分</p><div class="box mono" id="sseB" style="min-height:76px"></div></div>
+<div><p class="muted" style="margin:0 0 6px">已经凑齐并处理的结果</p><div class="box"><div>回答：<span id="sseT"></span></div><div class="mono" id="sseA" style="margin-top:8px"></div></div></div></div>
+<p class="learn"><b>先攒着，凑齐一条再处理。</b>工具参数也是一小段一小段来的，没收完之前不是合法的 JSON。</p></section>
+
+<section id="chunk"><div class="head"><h2>分块：切法决定搜到什么</h2><span>第 10 章</span></div>
+<p class="how">同一份制度，两种切法。留意"600 元"那一块，单独拿出来还看不看得懂。</p>
+<div class="row"><button id="chunkA" aria-pressed="true">按标题切</button><button id="chunkB" aria-pressed="false">按固定字数硬切</button></div>
+<label id="chunkL" hidden>每块 <output id="chunkO">60</output> 字<input type="range" id="chunkR" min="30" max="160" value="60"></label><div id="chunkC" style="margin-top:14px"></div>
+<p class="learn"><b>每一块都要能单独读懂。</b>带上标题和起始行号，回答才能指回原文。</p></section>
+
+<section id="tri"><div class="head"><h2>三字索引：为什么两个字搜不到</h2><span>第 11 章</span></div>
+<p class="how">改改搜索词，比如把"住宿标准"删成"住宿"。</p>
+<label for="triQ">搜索词</label><input type="text" id="triQ" value="住宿标准" maxlength="12"><p class="muted" style="margin:14px 0 4px">搜索词被切成</p><div id="triG"></div><p class="muted" style="margin:14px 0 4px">这句话的索引</p><div id="triD"></div><p id="triR" role="status" style="margin:14px 0 0"></p>
+<p class="learn"><b>中文没有空格，数据库就按每三个字切一刀。</b>两个字凑不成一组，所以项目还会逐字扫描兜底。</p></section>
+
+<section id="bm"><div class="head"><h2>BM25：重复一百遍，得分也不会翻一百倍</h2><span>第 11 章</span></div>
+<p class="how">横轴是一个词在文档里出现几次，纵轴是它贡献的分数（不含稀有度）。拖动参数，指着曲线看数值。</p>
+<div class="two"><label>k1，封顶的快慢：<output id="bmKO"></output><input type="range" id="bmK" min="2" max="30" value="12"></label><label>文档长度是平均的：<output id="bmLO"></output><input type="range" id="bmL" min="2" max="40" value="10"></label></div>
+<svg id="bmS" viewBox="0 0 640 280" role="img" aria-label="词频与得分的曲线，先快后慢，逐渐封顶"></svg><p class="muted" id="bmT" role="status" style="margin:4px 0 0"></p>
+<p class="learn"><b>次数有用，但越来越不值钱；文档越长，越要打折。</b>再乘上"这个词有多稀有"，就是完整的 BM25。</p></section>
+
+<section id="vec"><div class="head"><h2>向量：意思相近，方向就相近</h2><span>第 12 章</span></div>
+<p class="how">拖动黄色箭头（或选中后按左右键），看它和每个词的相似度。真实的向量有上千个维度，这里只画两个，位置是示意。</p>
+<div class="two"><svg id="vecS" viewBox="-160 -160 320 320" role="slider" tabindex="0" aria-label="问题的方向" aria-valuemin="0" aria-valuemax="359" aria-valuenow="2" style="touch-action:none;max-width:360px;margin:auto"></svg><div><p class="muted" style="margin:0 0 8px">和问题的余弦相似度</p><div class="bars" id="vecB"></div></div></div>
+<p class="learn"><b>余弦只看方向，不看长短。</b>方向一致是 1，互不相干是 0。它找得到近义词，却分不清 10 天和 15 天。</p></section>
+
+<section id="agent"><div class="head"><h2>智能体：一个不断追加消息的循环</h2><span>第 13、14 章</span></div>
+<p class="how">一步一步往下走。注意谁在动手，以及每次发给模型的内容怎样越滚越长。</p>
+<div class="row"><button class="main" id="agN">下一步</button><button id="agR">重来</button><span class="muted" id="agS" role="status"></span></div><div id="agM"></div>
+<p class="learn"><b>模型只会说"我想用这个工具"，动手的永远是你的代码。</b>权限检查、出错处理和停止条件，都在代码这边。</p></section>
+
+<section id="cite"><div class="head"><h2>引用核对：用普通代码检查大模型</h2><span>第 15 章</span></div>
+<p class="how">改改右边的回答：换个数字，或者删掉出处，看核对结果怎么变。</p>
+<div class="two"><div><p class="muted" style="margin:0 0 6px">原文：出差管理.md</p><div class="box mono" id="citeD"></div></div><div><label for="citeQ" class="muted">模型的回答</label><textarea id="citeQ" style="min-height:120px">一线城市住宿每晚上限 600 元，其他城市 380 元，见 `出差管理.md:4`。补助每天 100 元。</textarea><div id="citeR" role="status"></div></div></div>
+<p class="learn"><b>不用再调用一次模型，也不会随机。</b>但它只能证明数字在原文里，证明不了模型把数字安对了地方。</p></section>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n }
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
+document.querySelectorAll('section').forEach(s => { const a = el('a', '', s.querySelector('h2').textContent.split('：')[0]); a.href = '#' + s.id; $('nav').append(a) })
+
+/* 事件循环 */
+{
+  const c = $('loopC'), g = c.getContext('2d'); let x = 0, dir = 1, last = 0, seen = false; const fit = () => { c.width = c.clientWidth || 600 }; fit(); addEventListener('resize', fit)
+  new IntersectionObserver(e => { seen = e[0].isIntersecting; if (seen) { last = 0; requestAnimationFrame(draw) } }).observe(c)
+  const slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1
+  function draw(t) { if (!seen) return; const dt = last ? Math.min(t - last, 50) : 0; last = t; x += dir * dt * 0.35 * slow; if (x > c.width - 44) { x = c.width - 44; dir = -1 } if (x < 0) { x = 0; dir = 1 }
+    g.clearRect(0, 0, c.width, c.height); g.fillStyle = css('--blue'); g.beginPath(); g.roundRect(x, 6, 44, 44, 10); g.fill(); requestAnimationFrame(draw) }
+  const burn = 'const t=Date.now();while(Date.now()-t<2000);'
+  $('loopMain').onclick = () => { $('loopOut').textContent = '主线程正在死算…'; setTimeout(() => { const t = Date.now(); while (Date.now() - t < 2000); $('loopOut').textContent = '算完了。这 2 秒里方块动不了，按钮也按不动。' }, 60) }
+  $('loopWork').onclick = () => { try { const w = new Worker(URL.createObjectURL(new Blob([burn + 'postMessage(1)'], { type: 'text/javascript' }))); $('loopOut').textContent = '工作线程正在死算，方块照常移动…'; w.onmessage = () => { $('loopOut').textContent = '算完了。同样花了 2 秒，但没有人被耽误。'; w.terminate() }; w.onerror = () => { $('loopOut').textContent = '这个环境不允许开工作线程，请下载文件用浏览器直接打开。' } } catch { $('loopOut').textContent = '这个环境不允许开工作线程，请下载文件用浏览器直接打开。' } }
+}
+
+/* JWT：为了离线可用，这里自带一份 SHA-256 */
+function sha256(bytes) {
+  const K = [], H = []; let n = 2; const frac = v => ((v - Math.floor(v)) * 4294967296) | 0
+  for (let k = 0; k < 64; n++) { let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break } if (p) { if (k < 8) H.push(frac(Math.sqrt(n))); K.push(frac(Math.cbrt(n))); k++ } }
+  const l = bytes.length, m = new Uint8Array(((l + 72) >> 6) << 6); m.set(bytes); m[l] = 128; new DataView(m.buffer).setUint32(m.length - 4, l * 8)
+  const w = new Int32Array(64), dv = new DataView(m.buffer), r = (v, s) => (v >>> s) | (v << (32 - s))
+  for (let o = 0; o < m.length; o += 64) { for (let i = 0; i < 16; i++) w[i] = dv.getInt32(o + i * 4)
+    for (let i = 16; i < 64; i++) { const a = w[i - 15], b = w[i - 2]; w[i] = (w[i - 16] + (r(a, 7) ^ r(a, 18) ^ (a >>> 3)) + w[i - 7] + (r(b, 17) ^ r(b, 19) ^ (b >>> 10))) | 0 }
+    let [a, b, c, d, e, f, g, h] = H
+    for (let i = 0; i < 64; i++) { const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0; h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0 }
+    ;[a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0 }) }
+  const out = new Uint8Array(32); H.forEach((v, i) => new DataView(out.buffer).setInt32(i * 4, v)); return out
+}
+function hmac(key, text) { const enc = new TextEncoder(), k = new Uint8Array(64); k.set(enc.encode(key)); const cat = (a, b) => { const o = new Uint8Array(a.length + b.length); o.set(a); o.set(b, a.length); return o }; return sha256(cat(k.map(v => v ^ 92), sha256(cat(k.map(v => v ^ 54), enc.encode(text))))) }
+const b64 = b => btoa(String.fromCharCode(...(typeof b === 'string' ? new TextEncoder().encode(b) : b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+{
+  const SECRET = 'demo-secret', head = b64('{"alg":"HS256","typ":"JWT"}'), orig = $('jwtP').value, sig0 = b64(hmac(SECRET, head + '.' + b64(orig)))
+  function run() {
+    const p = b64($('jwtP').value), real = b64(hmac(SECRET, head + '.' + p)), sig = $('jwtKey').checked ? real : sig0
+    $('jwtT').textContent = head + '\n.' + p + '\n.' + sig
+    let r, ok = false
+    if (sig !== real) r = '✗ 拒绝：签名对不上，内容被改过'
+    else { let d; try { d = JSON.parse($('jwtP').value) } catch { r = '✗ 拒绝：内容不是有效的 JSON' } if (d) { if ((d.tv ?? 0) !== ($('jwtPw').checked ? 1 : 0)) r = '✗ 拒绝：签名没问题，但版本号过时了，请重新登录'; else { ok = true; r = `✓ 放行：令牌自称是用户 ${d.userId}，角色 ${d.role}` + (d.role === 'admin' ? '。不过项目会再去数据库查真实角色，这里写什么都不算数' : '') } } }
+    $('jwtR').textContent = r; $('jwtR').className = ok ? 'ok' : 'bad'
+  }
+  ;['jwtP', 'jwtKey', 'jwtPw'].forEach(i => $(i).addEventListener('input', run)); run()
+}
+
+/* 路径 */
+{
+  const links = { '/data/kb_1/参考.md': '/data/kb_10/工资.md' }
+  const norm = p => { const o = []; for (const s of p.split('/')) { if (s === '..') o.pop(); else if (s && s !== '.') o.push(s) } return '/' + o.join('/') }
+  const res = p => norm(p.startsWith('/') ? p : '/data/kb_1/' + p), real = p => links[res(p)] ?? res(p)
+  const attacks = [['正常读取', '制度.md'], ['往上跳一级', '../kb_10/工资.md'], ['写绝对路径', '/data/kb_10/工资.md'], ['借道软链接', '参考.md']]
+  const guards = [['不检查', () => true], ['看看有没有 ..', p => !p.includes('..')], ['开头是不是 /data/kb_1', p => res(p).startsWith('/data/kb_1')], ['还原真实路径，再看在不在目录里', p => real(p).startsWith('/data/kb_1/')]]
+  const pick = i => { [...$('pathA').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const p = attacks[i][1]
+    $('pathX').textContent = `模型要读：${p}\n拼成路径：${res(p)}\n真正指向：${real(p)}`
+    $('pathR').replaceChildren(...guards.map(([n, f]) => { const go = f(p), safe = real(p).startsWith('/data/kb_1/'); const d = el('div', 'row'); d.style.cssText = 'justify-content:space-between;border-top:1px solid var(--line);padding:9px 0'; d.append(el('span', '', n), el('span', go === safe ? 'ok' : 'bad', go ? (safe ? '✓ 放行，正确' : '✗ 放行，机密泄露') : (safe ? '✗ 误拦' : '✓ 拦下，正确'))); return d })) }
+  attacks.forEach(([n], i) => { const b = el('button', '', n); b.onclick = () => pick(i); $('pathA').append(b) }); pick(1)
+}
+
+/* 下一个字 */
+const LAW = "# 信息安全规范 ## 账号与密码 - 密码长度不少于 12 位，须同时包含大小写字母、数字和符号。 - 密码每 90 天更换一次，不得与最近 5 次使用过的密码重复。 - 严禁与他人共享账号；离职当天由 IT 部门停用全部账号。 ## 办公设备 - 公司电脑必须开启磁盘加密和自动锁屏，锁屏时间不超过 5 分钟。 - 未经 IT 部门批准，不得在公司电脑上安装未列入白名单的软件。 - 设备丢失须在发现后 2 小时内报告 IT 部门，由 IT 远程擦除数据。 ## 数据管理 - 客户资料、合同、财务数据属于机密级，禁止通过个人邮箱、个人网盘和即时通讯软件外发。 - 机密级文件须加密存放，传输须使用公司指定的加密通道。 - 离职员工须在最后工作日前交接全部工作资料，不得带走任何公司数据。 ## 事件报告 - 发现疑似信息泄露、钓鱼邮件或账号异常，须立即报告 IT 部门，最迟不得超过 1 小时。 - 隐瞒不报的，按严重违纪处理。 # 出差管理办法 ## 申请与审批 - 出差须提前 3 个工作日在系统提交申请，经部门负责人审批后方可预订行程。 - 紧急出差可先口头报批，出差结束后 2 个工作日内补办手续。 ## 交通标准 - 单程 4 小时以内的行程乘坐高铁二等座，不得乘飞机。 - 单程 4 小时以上或距离超过 1000 公里的，可乘坐经济舱。 - 部门负责人及以上级别，高铁可乘坐一等座。 - 市内交通优先使用地铁和公交，打车须在报销时注明事由。 ## 住宿标准 | 城市类型 | 每晚上限 | | 一线城市（北上广深） | 600 元 | | 省会及计划单列市 | 450 元 | | 其他城市 | 350 元 | - 超出标准的部分由个人承担，经总经理事先批准的除外。 ## 出差补助 - 出差补助每天 100 元，含餐饮和市内交通，不再另行报销餐费。 - 当天往返的出差，补助减半。 # 费用报销制度 ## 提交时限 - 费用发生后 30 个自然日内必须提交报销，逾期财务不予受理，特殊情况须总经理书面批准。 - 每月 25 日为当月报销截止日，之后提交的单据顺延至下月处理。 ## 审批权限 | 单笔金额 | 审批人 | | 1000 元以下 | 部门负责人 | | 1000 元至 5000 元 | 部门负责人 + 财务经理 | | 5000 元以上 | 部门负责人 + 财务经理 + 总经理 | ## 发票要求 - 必须提供增值税发票，抬头为公司全称，且税号完整。 - 单张发票金额 500 元以下的餐饮发票，可附消费小票代替明细。 - 手写发票、涂改发票一律不予报销。 ## 打款 - 审批完成后 5 个工作日内打款到员工工资卡。 - 报销款不得转入个人其他账户。 ## 招待费 - 业务招待须事先填写《招待申请单》，人均标准不超过 300 元。 - 招待费不得包含烟酒；确需烟酒的，须总经理事先批准。 # 新员工入职指南 ## 入职第一天 - 上午 9:30 到前台报到，携带身份证原件、学历证书原件和银行卡。 - HR 办理劳动合同签署、工牌和门禁；IT 发放电脑并开通邮箱和系统账号。 - 午餐由部门安排，下午参加公司介绍培训。 ## 试用期 - 试用期为 3 个月，劳动合同期限 3 年以上的，试用期最长可至 6 个月。 - 试用期工资为转正工资的 90%。 - 试用期内每月与直属上级进行一次面谈，第 3 个月末完成转正评估。 ## 福利 - 公司缴纳五险一金，公积金缴存比例为 12%。 - 每年一次免费体检，入职满 6 个月后可参加。 - 节日福利和生日福利以当月 HR 公告为准。 ## 常见联系人 - 考勤、请假、社保问题：HR 部。 - 电脑、账号、网络问题：IT 部。 - 报销、发票、借款问题：财务部。 # 请假制度 ## 年假 - 入职满 1 年不满 10 年的员工，每年享有 5 天带薪年假；满 10 年不满 20 年，每年 10 天；满 20 年以上，每年 15 天。 - 年假须在当年内休完，最多可顺延至次年 3 月 31 日，逾期作废，不折现。 - 单次年假超过 3 天，需提前 5 个工作日申请；3 天及以内提前 2 个工作日。 ## 病假 - 病假需提供医院出具的病假证明，1 天及以内可事后 3 个工作日内补交。 - 连续病假超过 30 天，按公司《长期病假管理办法》另行处理。 - 病假期间工资按基本工资的 80% 发放。 ## 事假 - 事假无薪，每次最长 3 天，全年累计不超过 15 天。 - 事假由直属上级审批；超过 3 天的，须部门负责人加签。 ## 婚假与产假 - 婚假 10 天（含法定婚假 3 天），须在登记结婚后 1 年内一次性休完。 - 产假 158 天，其中产前 15 天；难产增加 15 天，多胞胎每多一个婴儿增加 15 天。 - 陪产假 15 天，须在孩子出生后 6 个月内休完。"
+{
+  const tab = {}; for (let i = 2; i < LAW.length; i++) { const k = LAW.slice(i - 2, i); (tab[k] ??= {})[LAW[i]] = (tab[k][LAW[i]] ?? 0) + 1 }
+  const START = '员工'; let text = START
+  const dist = () => { const T = +$('nextR').value / 10, n = Object.entries(tab[text.slice(-2)] ?? { ' ': 1 }); if (T === 0) { const top = n.reduce((a, b) => b[1] > a[1] ? b : a); return [[top[0], 1]] } const w = n.map(([c, v]) => [c, Math.exp(Math.log(v) / T)]), s = w.reduce((a, b) => a + b[1], 0); return w.map(([c, v]) => [c, v / s]).sort((a, b) => b[1] - a[1]) }
+  const show = () => { $('nextO').textContent = (+$('nextR').value / 10).toFixed(1); $('nextT').textContent = text + '▏'; const d = dist(); $('nextB').replaceChildren(...d.slice(0, 7).flatMap(([c, p]) => { const i = el('i'); i.style.width = p * 100 + '%'; return [el('span', '', c === ' ' ? '空格' : c), i, el('span', 'muted', (p * 100).toFixed(0) + '%')] })) }
+  const step = () => { let r = Math.random(); const d = dist(); text += (d.find(([, p]) => (r -= p) <= 0) ?? d[0])[0] }
+  $('nextOne').onclick = () => { step(); show() }; $('nextTen').onclick = () => { for (let i = 0; i < 20; i++) step(); show() }; $('nextReset').onclick = () => { text = START; show() }; $('nextR').oninput = show; show()
+}
+
+/* 流式 */
+{
+  const evs = [{ content: '我先' }, { content: '查一下。' }, { tool: 'SearchDocs', args: '' }, { args: '{"query":' }, { args: '"年假 天数"' }, { args: '}' }]
+  const wire = evs.map(e => `data: ${JSON.stringify(e)}\n\n`).join(''), parts = wire.match(/[\s\S]{1,23}/g)
+  $('sseR').max = parts.length
+  const vis = s => s.replace(/\n/g, '⏎\n')
+  $('sseR').oninput = () => { const n = +$('sseR').value; $('sseO').textContent = `${n} / ${parts.length}`; $('sseC').textContent = n ? vis(parts[n - 1]) : '（还没开始）'
+    const seg = parts.slice(0, n).join('').split('\n\n'), rest = seg.pop(); $('sseB').textContent = vis(rest) || '（空）'; let t = '', name = '', a = ''
+    for (const s of seg) { const e = JSON.parse(s.slice(6)); t += e.content ?? ''; name = e.tool ?? name; a += e.args ?? '' }
+    let ok = false; try { JSON.parse(a); ok = true } catch {} $('sseT').textContent = t; $('sseA').textContent = name ? `工具：${name}\n参数：${a}\n${ok ? '✓ 参数完整，可以执行了' : '… 参数还没收完'}` : '' }
+  $('sseR').oninput()
+}
+
+/* 分块 */
+{
+  const doc = '# 出差管理办法\n## 交通标准\n- 4 小时以内坐高铁二等座，不得乘飞机。\n- 4 小时以上可以坐经济舱。\n## 住宿标准\n- 一线城市（北上广深）每晚 600 元。\n- 省会城市每晚 450 元。\n- 其他城市每晚 350 元。\n## 出差补助\n- 每天 100 元，含餐饮和市内交通。'
+  let head = true
+  const card = (label, body) => { const d = el('div', 'chunk'); d.append(el('div', 'muted', label)); body.split(/(600 元)/).forEach(s => d.append(s === '600 元' ? el('mark', '', s) : s)); return d }
+  const draw = () => { $('chunkA').setAttribute('aria-pressed', head); $('chunkB').setAttribute('aria-pressed', !head); $('chunkL').hidden = head; $('chunkO').textContent = $('chunkR').value; const out = []
+    if (head) { const ls = doc.split('\n'); let cur = null; ls.forEach((l, i) => { if (l.startsWith('## ')) { cur = { s: i + 1, t: [] }; out.push(cur) } cur?.t.push(l) }); $('chunkC').replaceChildren(...out.map(c => card(`第 ${c.s}–${c.s + c.t.length - 1} 行`, c.t.join('\n')))) }
+    else { const n = +$('chunkR').value; for (let i = 0; i < doc.length; i += n) out.push(doc.slice(i, i + n)); $('chunkC').replaceChildren(...out.map((c, i) => card(`第 ${i + 1} 块`, c))) } }
+  $('chunkA').onclick = () => { head = true; draw() }; $('chunkB').onclick = () => { head = false; draw() }; $('chunkR').oninput = draw; draw()
+}
+
+/* 三字索引 */
+{
+  const doc = '一线城市住宿标准为每晚600元', grams = s => { const a = [...s]; return a.length < 3 ? [] : a.slice(0, -2).map((_, i) => a.slice(i, i + 3).join('')) }
+  $('triQ').oninput = () => { const q = $('triQ').value.trim(), g = grams(q), d = grams(doc); $('triG').replaceChildren(...(g.length ? g.map(x => el('span', 'chip ' + (d.includes(x) ? 'hit' : 'miss'), x)) : [el('span', 'muted', q ? '不够三个字，切不出来' : '请输入搜索词')])); $('triD').replaceChildren(...d.map(x => el('span', 'chip' + (g.includes(x) ? ' hit' : ''), x)))
+    const idx = g.length > 0 && doc.includes(q), like = q && doc.includes(q); $('triR').textContent = !q ? '' : idx ? '✓ 索引命中' : like ? '✗ 索引查不到，✓ 逐字扫描找到了' : '✗ 两种方法都没找到'; $('triR').className = idx || like ? 'ok' : 'bad' }
+  $('triQ').oninput()
+}
+
+/* BM25 */
+{
+  const S = $('bmS'), NS = 'http://www.w3.org/2000/svg', mk = (t, a, x) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (x != null) n.textContent = x; return n }
+  let R = 616; const L = 36, T = 20, B = 238, X = v => L + v / 20 * (R - L), Y = v => B - v / 4 * (B - T); let at = 5
+  const f = x => { const k = +$('bmK').value / 10, r = +$('bmL').value / 10; return x * (k + 1) / (x + k * (0.25 + 0.75 * r)) }
+  function draw() {
+    const W = Math.max(300, S.clientWidth || 640); R = W - 16; S.setAttribute('viewBox', `0 0 ${W} 284`)
+    const k = +$('bmK').value / 10; $('bmKO').textContent = k.toFixed(1); $('bmLO').textContent = (+$('bmL').value / 10).toFixed(1) + ' 倍'
+    S.replaceChildren(); for (const v of [0, 1, 2, 3, 4]) { S.append(mk('line', { x1: L, x2: R, y1: Y(v), y2: Y(v), stroke: 'var(--line)' }), mk('text', { x: L - 10, y: Y(v) + 5, 'text-anchor': 'end', class: 'soft' }, v)) }
+    for (const v of [0, 5, 10, 15, 20]) S.append(mk('text', { x: X(v), y: B + 22, 'text-anchor': 'middle', class: 'soft' }, v)); S.append(mk('text', { x: (L + R) / 2, y: 278, 'text-anchor': 'middle', class: 'soft' }, '出现次数'))
+    S.append(mk('line', { x1: L, x2: R, y1: Y(k + 1), y2: Y(k + 1), stroke: 'var(--muted)', 'stroke-width': 1.5 }), mk('text', { x: R, y: Y(k + 1) - 7, 'text-anchor': 'end' }, `封顶 ${(k + 1).toFixed(1)}`))
+    let d = ''; for (let x = 0; x <= 20; x += 0.25) d += `${x ? 'L' : 'M'}${X(x)} ${Y(f(x))}`; S.append(mk('path', { d, fill: 'none', stroke: 'var(--blue)', 'stroke-width': 2.5 }))
+    S.append(mk('line', { x1: X(at), x2: X(at), y1: T, y2: B, stroke: 'var(--muted)' }), mk('circle', { cx: X(at), cy: Y(f(at)), r: 6, fill: 'var(--blue)', stroke: 'var(--card)', 'stroke-width': 2 }))
+    $('bmT').textContent = `出现 ${at} 次，得 ${f(at).toFixed(2)} 分；出现 1 次得 ${f(1).toFixed(2)} 分，出现 20 次得 ${f(20).toFixed(2)} 分。`
+  }
+  S.onpointermove = S.onpointerdown = e => { const r = S.getBoundingClientRect(); at = Math.max(0, Math.min(20, Math.round(((e.clientX - r.left) / r.width * (R + 16) - L) / (R - L) * 20))); draw() }
+  $('bmK').oninput = $('bmL').oninput = draw; addEventListener('resize', draw); draw()
+}
+
+/* 向量 */
+{
+  const S = $('vecS'), NS = 'http://www.w3.org/2000/svg', mk = (t, a, x) => { const n = document.createElementNS(NS, t); for (const k in a) n.setAttribute(k, a[k]); if (x != null) n.textContent = x; return n }
+  const words = [['酒店', 24, 120], ['宾馆', 38, 96], ['房费', 62, 118], ['年假', 128, 112], ['工龄', 150, 92], ['密码', 262, 116]]; let q = 2
+  const xy = (deg, r) => [r * Math.cos(deg * Math.PI / 180), -r * Math.sin(deg * Math.PI / 180)]
+  function draw() {
+    S.replaceChildren(mk('line', { x1: -150, x2: 150, y1: 0, y2: 0, stroke: 'var(--line)' }), mk('line', { y1: -150, y2: 150, x1: 0, x2: 0, stroke: 'var(--line)' }))
+    for (const [w, d, r] of words) { const [x, y] = xy(d, r), [tx, ty] = xy(d, r + 18); S.append(mk('line', { x1: 0, y1: 0, x2: x, y2: y, stroke: 'var(--blue)', 'stroke-width': 2 }), mk('circle', { cx: x, cy: y, r: 4, fill: 'var(--blue)' }), mk('text', { x: tx, y: ty + 5, 'text-anchor': 'middle' }, w)) }
+    const [x, y] = xy(q, 138); S.append(mk('line', { x1: 0, y1: 0, x2: x, y2: y, stroke: 'var(--mark)', 'stroke-width': 5, 'stroke-linecap': 'round' }), mk('circle', { cx: x, cy: y, r: 14, fill: 'var(--mark)', stroke: 'var(--ink)', 'stroke-width': 2, style: 'cursor:grab' }), mk('text', { x, y: y + 5, 'text-anchor': 'middle', style: 'fill:var(--on-mark);pointer-events:none' }, '问'))
+    S.setAttribute('aria-valuenow', Math.round(q)); const s = words.map(([w, d]) => [w, Math.cos((d - q) * Math.PI / 180)]).sort((a, b) => b[1] - a[1])
+    $('vecB').replaceChildren(...s.flatMap(([w, c]) => { const i = el('i'); i.style.width = Math.max(0, c) * 100 + '%'; return [el('span', '', w), i, el('span', 'muted', c.toFixed(2))] }))
+  }
+  const move = e => { const r = S.getBoundingClientRect(); q = (Math.atan2(-(e.clientY - r.top - r.height / 2), e.clientX - r.left - r.width / 2) * 180 / Math.PI + 360) % 360; draw() }
+  S.onpointerdown = e => { S.setPointerCapture(e.pointerId); move(e) }; S.onpointermove = e => { if (e.buttons) move(e) }
+  S.onkeydown = e => { const d = { ArrowLeft: 5, ArrowUp: 5, ArrowRight: -5, ArrowDown: -5 }[e.key]; if (d) { e.preventDefault(); q = (q + d + 360) % 360; draw() } }; draw()
+}
+
+/* 智能体 */
+{
+  const steps = [['', '系统提示词', '先查资料再回答，标注出处，查不到就说没有。'], ['', '用户', '去上海出差，住宿一晚能报多少？'],
+    ['model', '模型说', '我想用 SearchDocs，参数 {"query":"住宿标准 一线城市"}'], ['code', '你的代码动手', '检查权限 → 执行检索 → 结果：【出差管理.md】第 13 行起，住宿标准……'],
+    ['model', '模型说', '我想用 Read，参数 {"file_path":"../kb_7/工资表.md"}'], ['code', '你的代码拦下', '工具执行错误：只能访问当前有权限的知识库目录'],
+    ['model', '模型说', '我想用 Read，参数 {"file_path":"出差管理.md"}'], ['code', '你的代码动手', '在目录里 → 读取文件 → 16  | 一线城市（北上广深） | 600 元 |'],
+    ['model', '模型说（没有要工具，循环结束）', '一线城市每晚上限 600 元，见 `出差管理.md:16`。']]
+  let n = 2, calls = 0, sent = 0; const size = k => steps.slice(0, k).reduce((s, x) => s + x[2].length, 0)
+  const draw = () => { $('agM').replaceChildren(...steps.slice(0, n).map(([c, w, t], i) => { const d = el('div', `msg ${c}${i === n - 1 && n > 2 ? ' new' : ''}`); d.append(el('b', '', w), t); return d })); $('agN').disabled = n >= steps.length; $('agS').textContent = calls ? `模型被调用 ${calls} 次，最近一次发送了前 ${sent} 条消息，累计发送 ${total} 字` : '还没有调用模型' }
+  let total = 0
+  $('agN').onclick = () => { if (steps[n][0] === 'model') { calls++; sent = n; total += size(n) } n++; draw() }; $('agR').onclick = () => { n = 2; calls = sent = total = 0; draw() }; draw()
+}
+
+/* 引用核对 */
+{
+  const lines = ['## 住宿标准', '| 城市类型 | 每晚上限 |', '|---|---|', '| 一线城市 | 600 元 |', '| 其他城市 | 350 元 |', '## 出差补助', '- 每天 100 元，含餐饮。']
+  $('citeQ').oninput = () => {
+    const hit = new Set(), out = []; let any = false
+    for (const s of $('citeQ').value.split(/(?<=[。！？\n])/)) { if (!s.trim()) continue; const refs = [...s.matchAll(/`([^`:]+):\d+`/g)].map(m => m[1])
+      for (const [num] of s.replace(/`[^`]*`/g, ' ').matchAll(/(?<![\d.])\d+(?:\.\d+)?/g)) { any = true; const at = lines.findIndex(l => new RegExp(`(?<![\\d.])${num.replace('.', '\\.')}(?!\\d|\\.\\d)`).test(l)); const known = refs.includes('出差管理.md')
+        const st = !refs.length ? '✗ 没有标出处' : !known ? '？ 出处里的文件不存在' : at < 0 ? '✗ 原文里没有这个数字' : `✓ 在第 ${at + 1} 行找到`; if (known && at >= 0) hit.add(at); out.push(el('div', st[0] === '✓' ? 'ok' : 'bad', `${num}　${st}`)) } }
+    $('citeR').replaceChildren(...(any ? out : [el('span', 'muted', '回答里没有数字，没什么可核对的')])); $('citeD').replaceChildren(...lines.map((l, i) => { const d = el('div'); d.append(el('span', 'muted', `${i + 1}  `), hit.has(i) ? el('mark', '', l) : l); return d }))
+  }
+  $('citeQ').oninput()
+}
+</script>
+</body>
+</html>
