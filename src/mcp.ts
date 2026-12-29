@@ -188,10 +188,10 @@ export function createKnowledgeBaseTools(kb: KnowledgeBaseAccess): McpTool[] {
         const results = await kb.search(kbIds, query, limit)
         if (!results.length) return `没有找到与「${query}」相关的内容，可以换个说法或拆成更短的关键词再试。`
         const kbNames = new Map(kbs.map(k => [k.id, k.name]))
-        // 索引里的行号从 0 开始，对外统一从 1 开始，与 read_document 一致
+        // 行号从 1 开始，与 read_document 一致
         return results
           .map((r, i) => [
-            `${i + 1}. 《${r.original_name}》 知识库：${kbNames.get(r.kb_id) ?? r.kb_id}（kb_id=${r.kb_id}, doc_id=${r.doc_id}, 第 ${r.chunk_line + 1} 行）`,
+            `${i + 1}. 《${r.original_name}》 知识库：${kbNames.get(r.kb_id) ?? r.kb_id}（kb_id=${r.kb_id}, doc_id=${r.doc_id}, 第 ${r.chunk_line} 行）`,
             r.snippet,
           ].join('\n'))
           .join('\n\n')

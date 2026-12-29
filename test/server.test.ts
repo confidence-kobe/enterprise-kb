@@ -1693,6 +1693,35 @@ describe('服务器路径不发给浏览器', () => {
   })
 })
 
+describe('检索结果的行号从 1 开始', () => {
+  it('搜索接口和跨库提问给出的行号，与原文里的真实行号一致', async () => {
+    const { LLMExecutor } = await import('../src/executor.ts')
+    const admin = await login('admin', 'Admin@123')
+    const auth = { Authorization: `Bearer ${admin.token}` }
+    const kb = (await request(app).post('/api/kbs').set(auth).send({ name: '行号库' }).expect(201)).body.id as number
+    const add = (title: string, content: string) =>
+      request(app).post(`/api/kbs/${kb}/docs/text`).set(auth).send({ title, content }).expect(201)
+    await add('首行文档', '鹦鹉螺补贴每月 80 元。')
+    await add('分节文档', '# 总则\n\n适用于全体员工。\n\n## 珊瑚礁津贴\n\n珊瑚礁津贴每月 90 元。')
+
+    const lineOf = async (q: string) =>
+      (await request(app).get(`/api/kbs/${kb}/search/docs`).set(auth).query({ q }).expect(200)).body[0]
+    expect(await lineOf('鹦鹉螺补贴')).toMatchObject({ original_name: '首行文档.md', chunk_line: 1 })
+    expect(await lineOf('珊瑚礁津贴')).toMatchObject({ original_name: '分节文档.md', chunk_line: 5 })
+
+    // 跨库提问：预先交给模型的出处
+    const run = vi.spyOn(LLMExecutor.prototype, 'run').mockResolvedValue({ response: '好的', turns: 1, messages: [] })
+    try {
+      await request(app).post('/api/ask').set(auth).send({ question: '鹦鹉螺补贴' }).expect(200)
+      expect(run.mock.calls[0][0]).toContain('[首行文档.md:1]')
+      await request(app).post('/api/ask').set(auth).send({ question: '珊瑚礁津贴' }).expect(200)
+      expect(run.mock.calls[1][0]).toContain('[分节文档.md:5]')
+    } finally {
+      run.mockRestore()
+    }
+  })
+})
+
 describe('引用核验接口', () => {
   it('按知识库读出引用的原文，核对数字；不能借出处读别的知识库或任意路径', async () => {
     const admin = await login('admin', 'Admin@123')
