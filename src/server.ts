@@ -226,7 +226,14 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 })
 
 export function startServer(): void {
-  const server = app.listen(PORT, async () => {
+  // Express 5 监听失败时也调用这个回调，错误放在第一个参数里
+  const server = app.listen(PORT, async (err?: NodeJS.ErrnoException) => {
+  if (err) {
+    console.error(err.code === 'EADDRINUSE'
+      ? `✗ 启动失败：端口 ${PORT} 已被占用。请先停掉占用它的程序，或用环境变量 PORT 换一个端口。`
+      : `✗ 启动失败：无法监听端口 ${PORT}（${err.message}）`)
+    process.exit(1)
+  }
   console.log('\n企业知识库系统已启动')
   console.log(`地址：http://localhost:${PORT}`)
   console.log(`模型：${llm.model}  (${LLM_BASE_URL})`)
