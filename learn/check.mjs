@@ -1,5 +1,5 @@
 /**
- * 教程自检：实验能跑、站内链接有效、提到的文件和函数真实存在、覆盖清单没有遗漏。
+ * 教程自检：实验能跑、站内链接有效、提到的文件和函数真实存在、覆盖清单没有遗漏、题库没有坏题。
  *   node learn/check.mjs            全部检查，一分钟以内
  *   node learn/check.mjs --links    另外检查外部链接，需要联网
  */
@@ -51,7 +51,17 @@ const need = [...Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).fi
   ...walk(path.join(root, 'src')).map(f => path.relative(root, f).replaceAll('\\', '/'))]
 report('覆盖清单', need.filter(n => !table.includes('`' + n + '`')), need.length)
 
-// 五、外部链接
+// 五、复习题库：每章四题，选项不重复，不能光看长短就猜出答案
+const quiz = read(path.join(here, 'interactive/quiz.html'))
+const { CH, Q } = new Function(`${quiz.match(/const CH = [\s\S]*?\n\]\n/)[0]}; return { CH, Q }`)()
+const faulty = Object.entries(CH).filter(([n, [, file]]) => !pages.includes(`${file}.md`) || Q.filter(([ch]) => ch === +n).length < 4).map(([n]) => `第 ${n} 章缺题，或章节文件不存在`)
+for (const [ch, q, right, wrong, why] of Q) if (!CH[ch] || wrong?.length !== 3 || new Set([right, ...wrong]).size !== 4 || !why) faulty.push(q)
+const rank = [0, 0, 0, 0]
+for (const [, , right, wrong] of Q) rank[wrong.filter(w => w.length > right.length).length]++
+if (Math.max(...rank) > Q.length / 2) faulty.push(`正确答案的长度名次（最长到最短）是 ${rank.join('、')}，光看长短就能猜`)
+report('复习题库', faulty, Q.length)
+
+// 六、外部链接
 if (process.argv.includes('--links')) {
   const bad = []
   await Promise.all([...external].map(async url => {

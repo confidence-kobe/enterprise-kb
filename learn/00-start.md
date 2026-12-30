@@ -8,7 +8,7 @@
 |---|---|---|
 | [Node.js](https://nodejs.org/) 22.19 以上 | 运行 JavaScript | `node -v` |
 | [VS Code](https://code.visualstudio.com/) 或你习惯的编辑器 | 读写代码 | |
-| [Git](https://git-scm.com/) | 保存每一次修改 | `git --version` |
+| [Git](https://git-scm.com/)，没用过的先玩一小时 [Learn Git Branching](https://learngitbranching.js.org/) | 保存每一次修改 | `git --version` |
 
 在项目根目录打开终端，运行：
 

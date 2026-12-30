@@ -5,7 +5,7 @@
 - Node.js 22.19 或更新版本。版本过旧时，服务器和备份命令会拒绝启动。
 - 可写的 SQLite 数据目录。
 - 可写的文档存储目录。
-- 兼容 OpenAI 接口的大模型服务。使用 Ollama 时填 `http://localhost:11434/v1`。
+- 兼容 OpenAI 接口的大模型服务。使用 Ollama 时填 `http://localhost:11434/v1`，并**调大上下文长度**：按 [Ollama 官方文档](https://docs.ollama.com/context-length)，显存不到 24 GB 时默认只有 4k token。系统提示词和工具说明就占去约 1300 到 2000，再打开一份几百行的文档就会远远超出，表现为不写出处、忘记规则。官方建议智能体类任务至少 64000，例如用 `OLLAMA_CONTEXT_LENGTH=64000 ollama serve` 启动；显存不够就适当调小。用 `ollama ps` 可以看到实际生效的长度。
 
 ## 配置
 

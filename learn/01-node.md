@@ -65,20 +65,30 @@ import { chunkDocument } from './documentChunker.js'      // 别的文件：拿�
 | 写法 | 后果 | 改法 |
 |---|---|---|
 | 循环里逐个 `await` 互不相关的事 | 三件 100 毫秒的事花了 300 毫秒 | `Promise.all([...])` |
-| 忘写 `await` | 错误悄悄丢失，或者数据还没好就用了 | 确实不想等时，写 `void doIt()` 表明是故意的 |
+| 忘写 `await` | 数据还没好就用了，出的错也没人接住 | 确实不想等时，写 `void doIt()` 表明是故意的 |
 | 在请求里用 `readFileSync` 读大文件 | 所有人陪着等 | 小文件无妨，大文件用异步或工作线程 |
 
 项目里你会看到不少 `void drainDocIndexQueue()`，那就是"我知道它是异步的，故意不等"。
+
+### 没人接住的错误，会让整个服务退出
+
+`try { … } catch` 只能接住**等过**的错误。一个 Promise 失败了，既没有 `await`，也没有 `.catch()`，就叫 unhandled rejection，Node 默认会让整个进程崩溃。一个用户触发，所有人一起掉线。
+
+- 在 Express 5 的路由里写 `async` 函数是安全的，它会接住失败，交给错误处理。Express 4 不会，看老教程时要小心。
+- 故意不等的后台任务，要在**自己内部**接住所有错误，或者像启动时补建索引那样，在末尾写上 `.catch(…)`。
+
 
 ## 练习
 
 1. 实验第二部分，把 `Promise.all` 里的一个 `sleep(100)` 改成 `sleep(300)`。总耗时会是多少？
 2. 在 `src/routes/qa.ts` 找到 `keepalive`。如果某段代码把主线程占住 60 秒，这个保活还有用吗？
+3. 新建一个文件，写上 `setInterval(() => console.log('还活着'), 500); setTimeout(async () => { throw new Error('出错了') }, 1200)`，运行它。会看到几次"还活着"？
 
 <details><summary>答案</summary>
 
 1. 约 300 毫秒。一起等时，总时间等于最慢的那一件，不是加起来。
 2. 没有用。保活靠 `setInterval`，主线程被占住时定时器也没机会执行，连接会被中间的代理当成超时切断。
+3. 两次，然后整个程序退出。虽然定时器和那个出错的函数毫无关系。
 </details>
 
 ## 深入学习
