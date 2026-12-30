@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>原理演示台</title>
-<meta name="claude:search" content="十一个可以动手拨弄的原理演示，配合企业知识库教程使用。内容有事件循环、JWT、路径检查、猜下一个字、流式输出、分块、三字索引、BM25、向量、智能体和引用核对。拖动滑块、修改输入或点按钮，立刻看到结果。也可以叫 RAG 与 AI 智能体的交互式讲解。">
+<meta name="claude:search" content="十二个可以动手拨弄的原理演示，配合企业知识库教程使用。内容有事件循环、JWT、路径检查、猜下一个字、注意力、流式输出、分块、三字索引、BM25、向量、智能体和引用核对。拖动滑块、修改输入或点按钮，立刻看到结果。也可以叫 RAG 与 AI 智能体的交互式讲解。">
 <style>
 :root {
   --bg: #e6e7e3; --card: #fbfbf9; --ink: #14161f; --muted: #555a68; --line: #cfd1cb; --soft: #eff0ec;
@@ -52,7 +52,7 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y } svg text 
 <body>
 <main>
 <h1>原理演示台</h1>
-<p class="lead">教程里最难靠文字讲清的十一件事，在这里亲手拨一拨。每一块都标了对应的章节，先玩再读，或者读完回来验证。</p>
+<p class="lead">教程里最难靠文字讲清的十二件事，在这里亲手拨一拨。每一块都标了对应的章节，先玩再读，或者读完回来验证。</p>
 <nav id="nav" aria-label="演示目录"></nav>
 
 <section id="loop"><div class="head"><h2>事件循环：谁把网站卡住了</h2><span>第 1、7 章</span></div>
@@ -81,6 +81,15 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y } svg text 
 <label style="margin-top:10px">温度 <output id="nextO">1.0</output><input type="range" id="nextR" min="0" max="30" value="10"></label></div>
 <div><p class="muted" style="margin:0 0 8px">下一个字的概率</p><div class="bars" id="nextB"></div></div></div>
 <p class="learn"><b>它追求接得顺，不是说得对。</b>多接几次，你会看到读起来很顺、却在原文里不存在的规定。这就是幻觉。</p></section>
+
+<section id="attn"><div class="head"><h2>注意力：现场训练一个会查资料的模型</h2><span>第 8 章</span></div>
+<p class="how">这个模型只有 640 个参数，一开始全是随机数。先看它乱猜，再点训练，看蓝条怎么集中到该看的那一行。</p>
+<div class="two"><div><div class="row"><button class="main" id="atT">训练 200 次</button><button id="atM">训练 3000 次</button><button id="atZ">重来</button></div>
+<p class="muted" id="atS" role="status" style="margin:12px 0 0"></p><svg id="atL" viewBox="0 0 400 130" role="img" aria-label="答对率随训练次数的变化"></svg></div>
+<div><p class="muted" style="margin:0 0 8px">问谁住在哪？</p><div class="row" id="atQ" role="group" aria-label="问谁"></div>
+<p class="muted" style="margin:14px 0 8px">回答时，每条资料看了几分</p><div class="bars" id="atB"></div><p id="atA" class="box" aria-live="polite" style="margin:14px 0 0"></p>
+<button id="atC" style="margin-top:10px">让王搬家</button></div></div>
+<p class="learn"><b>它学会的是怎么查，不是答案。</b>所以资料一改，答案马上跟着变，这就是 RAG 的基础。再问问资料里没有的吴：它不会说不知道，因为训练时没人教过。</p></section>
 
 <section id="sse"><div class="head"><h2>流式输出：把切碎的数据拼回来</h2><span>第 9 章</span></div>
 <p class="how">网络不管消息边界，想在哪切就在哪切。拖动滑块，一块一块地收。</p>
@@ -189,6 +198,42 @@ const LAW = "# 信息安全规范 ## 账号与密码 - 密码长度不少于 12 
   const show = () => { $('nextO').textContent = (+$('nextR').value / 10).toFixed(1); $('nextT').textContent = text + '▏'; const d = dist(); $('nextB').replaceChildren(...d.slice(0, 7).flatMap(([c, p]) => { const i = el('i'); i.style.width = p * 100 + '%'; return [el('span', '', c === ' ' ? '空格' : c), i, el('span', 'muted', (p * 100).toFixed(0) + '%')] })) }
   const step = () => { let r = Math.random(); const d = dist(); text += (d.find(([, p]) => (r -= p) <= 0) ?? d[0])[0] }
   $('nextOne').onclick = () => { step(); show() }; $('nextTen').onclick = () => { for (let i = 0; i < 20; i++) step(); show() }; $('nextReset').onclick = () => { text = START; show() }; $('nextR').oninput = show; show()
+}
+
+/* 注意力：和 labs/08b-attention.mjs 同一个模型，在浏览器里现场训练 */
+{
+  const N = [...'赵钱孙李周吴郑王冯陈褚卫'], C = ['北京', '上海', '广州', '深圳', '成都', '杭州', '武汉', '西安'], D = 16, who = [0, 3, 7, 9]
+  let seed, m, steps, curve, ask = 7, home = 6
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = n => Math.floor(rnd() * n), table = n => Array.from({ length: n }, () => Float64Array.from({ length: D }, () => (rnd() - 0.5) * 0.6))
+  const dot = (a, b) => { let s = 0; for (let d = 0; d < D; d++) s += a[d] * b[d]; return s }, softmax = z => { const x = Math.max(...z), e = z.map(v => Math.exp(v - x)), s = e.reduce((a, b) => a + b); return e.map(v => v / s) }
+  const question = () => { const names = []; while (names.length < 4) { const n = pick(N.length); if (!names.includes(n)) names.push(n) } const cities = names.map(() => pick(C.length)), at = pick(4); return { names, cities, ask: names[at], answer: cities[at] } }
+  const forward = q => { const w = softmax(q.names.map(n => dot(m.q[q.ask], m.k[n]))), h = new Float64Array(D); w.forEach((x, i) => { for (let d = 0; d < D; d++) h[d] += x * m.v[q.cities[i]][d] }); return { w, h, p: softmax(m.o.map(o => dot(o, h))) } }
+  const best = p => p.indexOf(Math.max(...p))
+  function learn(q) {
+    const { w, h, p } = forward(q), dh = new Float64Array(D), err = p.map((x, c) => x - (c === q.answer ? 1 : 0)), R = 0.05
+    err.forEach((x, c) => { for (let d = 0; d < D; d++) dh[d] += x * m.o[c][d] })
+    const base = dot(dh, h), score = w.map((x, i) => x * (dot(dh, m.v[q.cities[i]]) - base)), dq = new Float64Array(D)
+    q.names.forEach((n, i) => { for (let d = 0; d < D; d++) dq[d] += score[i] * m.k[n][d] })
+    err.forEach((x, c) => { for (let d = 0; d < D; d++) m.o[c][d] -= R * x * h[d] })
+    q.names.forEach((n, i) => { for (let d = 0; d < D; d++) { m.k[n][d] -= R * score[i] * m.q[q.ask][d]; m.v[q.cities[i]][d] -= R * w[i] * dh[d] } })
+    for (let d = 0; d < D; d++) m.q[q.ask][d] -= R * dq[d]
+  }
+  const exam = () => { let ok = 0; for (let i = 0; i < 400; i++) { const q = question(); if (best(forward(q).p) === q.answer) ok++ } return ok / 400 }
+  function train(n) { for (let i = 0; i < n; i++) { learn(question()); if (++steps % 100 === 0) curve.push([steps, exam()]) } show() }
+  function show() {
+    const cities = [4, 1, home, 0], { w, p } = forward({ names: who, cities, ask }), b = best(p), known = who.includes(ask)
+    $('atB').replaceChildren(...who.flatMap((n, i) => { const bar = el('i'); bar.style.width = w[i] * 100 + '%'; return [el('span', '', `${N[n]}住在${C[cities[i]]}`), bar, el('span', '', Math.round(w[i] * 100) + '%')] }))
+    const right = known && b === cities[who.indexOf(ask)]
+    $('atA').textContent = `${N[ask]}住在${C[b]}，把握 ${Math.round(p[b] * 100)}%。`; $('atA').append(el('span', right ? 'ok' : 'bad', known ? (right ? '答对了' : '答错了') : '资料里根本没有这个人'))
+    const acc = curve.at(-1)[1], X = Math.max(steps, 1000); $('atS').textContent = `已训练 ${steps} 次，随机抽 400 道题答对 ${Math.round(acc * 100)}%`
+    const pts = curve.map(([s, a]) => `${(34 + s / X * 356).toFixed(1)},${(110 - a * 95).toFixed(1)}`)
+    $('atL').innerHTML = `<path d="M34 15H390M34 110H390" stroke="var(--line)"/><text x="0" y="20" class="soft">全对</text><text x="6" y="114" class="soft">0%</text><polyline points="${pts.join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.5"/><circle cx="${pts.at(-1).split(',')[0]}" cy="${pts.at(-1).split(',')[1]}" r="5" fill="var(--blue)"/>`
+    ;[...$('atQ').children].forEach((x, i) => x.setAttribute('aria-pressed', [...who, 5][i] === ask))
+  }
+  const reset = () => { seed = 42; m = { q: table(N.length), k: table(N.length), v: table(C.length), o: table(C.length) }; steps = 0; curve = [[0, exam()]]; show() }
+  ;[...who, 5].forEach(n => { const x = el('button', '', N[n] + (n === 5 ? '（资料里没有）' : '')); x.onclick = () => { ask = n; show() }; $('atQ').append(x) })
+  $('atT').onclick = () => train(200); $('atM').onclick = () => train(3000); $('atZ').onclick = reset; $('atC').onclick = () => { home = home === 6 ? 2 : 6; ask = 7; show() }
+  reset()
 }
 
 /* 流式 */
