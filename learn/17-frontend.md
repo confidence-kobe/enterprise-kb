@@ -1,7 +1,7 @@
 # 第 17 章　前端
 
 > **学完你能**：不用框架写出一个聊天界面，安全地显示模型的回答，让页面在手机、深色模式和键盘操作下都好用。
-> **实验**：`node learn/labs/17-frontend.mjs`，然后打开它打印的地址，用完按 Ctrl+C 结束
+> **实验**：`node learn/labs/17-frontend.mjs`，然后打开它打印的地址，用完按 Ctrl+C 结束　**演示**：[演示台](interactive/index.html)的"状态与界面"
 
 ## 三样东西，各管一件事
 
@@ -11,7 +11,23 @@
 
 项目没有用 React 或 Vue，也没有构建步骤，改完刷新就生效。对几个页面的内部工具，这样足够简单。代价是文件一大就难管理，`chat.js` 已经有约 1,900 行。
 
-> **框架解决的是"状态和界面怎么保持一致"。** 先用原生写法体会到这个痛，再学 React，你会知道它每个设计是为了什么。
+## 框架到底在解决什么
+
+一份文档被删掉，界面上要改几处？列表少一行、份数减一、删光了要显示"还没有文档"、删除按钮要变灰。四个地方，每个操作都得记得全部改到。三个操作乘四个地方，漏一处，界面就会说谎。
+
+打开演示台的"状态与界面"，左边就是这样写的，随便点几下就会出现"共 2 份文档"而列表里只有一份。这些错误都不会报错，只会让用户困惑。
+
+右边换了一种写法：
+
+```js
+let docs = [...]                    // 唯一的真相
+function render() { … }             // 照着 docs 把界面整个画一遍
+function remove() { docs.pop(); render() }     // 操作只改数据，然后重画
+```
+
+> **界面 = 函数（数据）。** 这就是 React 和 Vue 的核心。它们在此之上做的，是只更新变了的部分：整个重画会丢掉输入框里打了一半的字和光标位置，数据一多还会卡。
+
+所以，不用框架也能用这个思路。写原生代码时，尽量让"改数据"和"画界面"分开，把某一块的画法收进一个函数。等你发现到处都在手动同步，就是该上框架的时候了。
 
 ## 聊天界面的四件事
 
@@ -73,25 +89,30 @@ el.innerHTML = DOMPurify.sanitize(marked.parse(raw), { ALLOWED_TAGS: ['p', 'stro
 
 1. 在实验页面的输入框里，自己构造一段能在左边执行、在右边被拦下的内容。
 2. HTML 里写的是 `chat.js?v=33`。这个 `?v=33` 是干什么的？忘记加一会怎样？
-3. 为什么 `/vendor/marked.min.js` 由自己的服务器提供，而不用公共 CDN？
+3. 演示台左边三个按钮各漏了一处。用浏览器打开 `learn/interactive/index.html` 的源码，搜"状态与界面"，把它们补上。补完之后，如果再加一个"重命名"按钮，你要改几处？右边呢？
+4. 为什么 `/vendor/marked.min.js` 由自己的服务器提供，而不用公共 CDN？
 
 <details><summary>答案</summary>
 
 1. 例如 `<img src=x onerror="document.title='被执行了'">`。`<script>` 反而不行，因为通过 `innerHTML` 插入的 `<script>` 不会运行，这也是为什么只过滤 `<script>` 远远不够。
 2. 浏览器会缓存脚本。地址变了，才会去下载新的。忘记加一，用户看到的还是旧界面，而你自己（清过缓存）却发现不了。
-3. 公司内网可能上不了外网；CDN 出问题或被篡改，你的页面也跟着出事；还会把用户的访问信息告诉第三方。
+3. 上传时加 `L.empty.hidden = true`，删除时加 `L.count.textContent = say(docs.length)`，清空时加 `L.del.disabled = true`。重命名在左边要自己找到对应的那一行去改；右边只改数据，`render` 一个字都不用动。
+4. 公司内网可能上不了外网；CDN 出问题或被篡改，你的页面也跟着出事；还会把用户的访问信息告诉第三方。
 </details>
 
 ## 深入学习
 
 - [Learn CSS](https://web.dev/learn/css) 和 [Learn Accessibility](https://web.dev/learn/accessibility)（英文，Google）：系统、现代、免费。
 - [现代 JavaScript 教程：文档](https://zh.javascript.info/document)（中文）：操作页面元素的完整讲解。
+- [React 哲学](https://zh-hans.react.dev/learn/thinking-in-react)（中文，官方）：哪怕不打算用 React，也值得读，讲的是怎样拆分界面和状态。
+- [Build your own React](https://pomb.us/build-your-own-react/)（英文，交互网页）：一步步写出一个迷你 React，看懂"只更新变了的部分"是怎么做到的。
 - [PortSwigger：Cross-site scripting](https://portswigger.net/web-security/cross-site-scripting)（英文，免费）：带靶场，亲手攻击一次。
 - [Using CSS custom properties](https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties)（英文，MDN）
 
 ## 过关标准
 
 - [ ] 能解释 `innerHTML` 和 `textContent` 的区别
+- [ ] 能解释"界面 = 函数（数据）"，以及不这么做会漏什么
 - [ ] 能给一个页面加上深色模式
 - [ ] 能只用键盘走完一次提问
 

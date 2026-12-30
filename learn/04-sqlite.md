@@ -1,7 +1,7 @@
 # 第 4 章　SQLite 数据库
 
-> **学完你能**：设计表，看懂查询为什么慢，知道什么时候必须用事务，安全地升级线上的表结构。
-> **实验**：`node learn/labs/04-sqlite.mjs`（六个小实验，全部自动核对）
+> **学完你能**：设计表，写出常用的查询，看懂查询为什么慢，知道什么时候必须用事务，安全地升级线上的表结构。
+> **实验**：`node learn/labs/04-sqlite.mjs`、`node learn/labs/04b-queries.mjs`
 
 ## 问题：为什么不直接存成文件
 
@@ -58,6 +58,36 @@ try { db.exec('ALTER TABLE documents ADD COLUMN summary TEXT') } catch { /* 列�
 
 "做一遍和做十遍结果一样"叫**幂等**。于是新安装和从任何旧版本升级，走的是同一段代码。这种写法的缺点是 `catch` 会把别的错误也吞掉；更大的项目会用一张表记录"已经执行到第几号迁移"。
 
+## 写查询：会这几样，就能看懂项目里绝大多数 SQL
+
+没学过 SQL 的话，先花两小时做完 [SQLBolt](https://sqlbolt.com)，再看第二个实验。那里的每一条都是新手会踩、而且**不会报错**的坑：
+
+| 写法 | 做什么 | 坑 |
+|---|---|---|
+| `JOIN` | 把两张表按编号拼起来 | 只留下两边都有的。没有文档的知识库会从结果里消失 |
+| `LEFT JOIN` | 左边的一个都不能少，右边没有就填空 | 数个数要写 `COUNT(docs.id)`。写 `COUNT(*)`，空库会数成 1 |
+| `GROUP BY` | 先分堆，再对每堆求个数、总和 | 选出来的列，要么是分堆的依据，要么是算出来的 |
+| `IS NULL` | 找没填的 | `NULL` 不等于任何东西。`folder <> '人事'` 不包含没填文件夹的 |
+| `COALESCE(a, b)` | `a` 没填就用 `b` | 项目里 `COALESCE(updated_at, created_at)` 就是"没改过就算创建时间" |
+
+**N+1 查询**也很常见：先查出 100 份文档，再在循环里为每一份查一次知识库名字，一共 101 次。写成 `JOIN` 只要一次。SQLite 就在进程里，查一次只要几微秒，它的官方文档甚至说"很多小查询没关系"；可数据库一旦在网络另一头，每次多花 1 毫秒，页面就肉眼可见地慢。
+
+## 两个人同时点了按钮
+
+```js
+const n = read(id)                 // 读到 0
+await checkPermission()            // 让出线程，别人插进来，也读到 0
+write(id, n + 1)                   // 两个人都写 1，少了一个
+```
+
+实验里十个人同时点赞，结果只有 1。Node 只有一条线程，也会这样，因为 `await` 那一刻就让出去了。这类 bug 最难查：自己测永远正常，人一多才偶尔出错。三个办法，优先用前面的：
+
+1. **让数据库自己算**：`UPDATE votes SET n = n + 1`，一步完成，没有空隙。
+2. **让约束来守规矩**：不要"先查有没有，再插入"，而是给列加上唯一约束，再用 `INSERT … ON CONFLICT DO UPDATE`。项目的待补知识、点赞点踩都是这么写的。
+3. **把读和写放进同一个事务**，中间不要有 `await`。
+
+> **看到"先读，再判断，再写"，就问一句：这中间别人能不能插进来？**
+
 ## 项目里的表
 
 | 表 | 放什么 | 值得注意 |
@@ -74,15 +104,22 @@ try { db.exec('ALTER TABLE documents ADD COLUMN summary TEXT') } catch { /* 列�
 
 1. 实验里把 `db.pragma('foreign_keys = ON')` 删掉再跑，哪几个结论会失败？
 2. 有人说"我给每一列都建上索引，查询就都快了"。哪里不对？
+3. 第二个实验的第六部分，把 `await sleep(5)` 移到读取**之前**，还会少吗？为什么？
+4. 写一条查询：每个知识库里最大的那份文档有多大，空库也要列出来，显示 0。
 
 <details><summary>答案</summary>
 
 1. 注意看 better-sqlite3 的行为：它默认就替你打开了外键，所以删掉这一行实验仍然通过。改成 `foreign_keys = OFF`，实验会在事务那一步停下来报错：第二条不合法的数据被收下了，没有触发撤销。后面的级联也会跟着失效。**项目里仍然显式写出来，是为了不依赖库的默认值。**
 2. 每次写入都要更新所有索引，写入变慢、文件变大；而且一次查询通常只用得上一个索引。先看哪些查询慢，再针对它建。
+3. 不会，结果是 10。读和写挨在一起，中间没有 `await`，别人就插不进来。但这很脆弱：以后有人在中间加一行 `await`，bug 就回来了，所以还是写成 `n = n + 1` 更稳。
+4. `SELECT kbs.name, COALESCE(MAX(docs.size), 0) FROM kbs LEFT JOIN docs ON docs.kb_id = kbs.id GROUP BY kbs.id`
 </details>
 
 ## 深入学习
 
+- [SQLBolt](https://sqlbolt.com)（英文，免费）：在网页里边学边写，零基础从这里开始。
+- [SQL queries don't start with SELECT](https://jvns.ca/blog/2019/10/03/sql-queries-don-t-start-with-select/)（英文，Julia Evans）：一张图讲清查询的执行顺序，很多困惑会一下子解开。
+- [Many Small Queries Are Efficient In SQLite](https://www.sqlite.org/np1queryprob.html)（英文，SQLite 官方）
 - [Use The Index, Luke](https://use-the-index-luke.com/)（英文，Markus Winand，全书免费）：讲索引最好的资料，没有之一。
 - [Query Planning](https://www.sqlite.org/queryplanner.html) 和 [Write-Ahead Logging](https://www.sqlite.org/wal.html)（英文，SQLite 官方）：官方文档写得像教科书，图很清楚。
 
@@ -90,6 +127,8 @@ try { db.exec('ALTER TABLE documents ADD COLUMN summary TEXT') } catch { /* 列�
 
 - [ ] 能用 `EXPLAIN QUERY PLAN` 判断一个查询走没走索引
 - [ ] 能举一个"不用事务就会出错"的例子
+- [ ] 能说出 `JOIN` 和 `LEFT JOIN` 的区别
+- [ ] 看到"先读再写"的代码，能指出两个人同时操作会怎样
 - [ ] 能解释什么叫幂等，以及为什么升级脚本需要它
 
 下一章：[登录与权限](05-auth.md)
