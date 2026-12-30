@@ -29,12 +29,12 @@
 
 - [Effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)、[Writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents)、[Demystifying evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)，Anthropic
 - [Agents](https://huyenchip.com/2025/01/07/agents.html)，Chip Huyen；[LLM Powered Autonomous Agents](https://lilianweng.github.io/posts/2023-06-23-agent/)，Lilian Weng
-- [Applied LLMs](https://applied-llms.org)；[Patterns for LLM systems](https://eugeneyan.com/writing/llm-patterns/)，Eugene Yan；[Evals FAQ](https://hamel.dev/blog/posts/evals-faq/)，Hamel Husain
+- [Applied LLMs](https://applied-llms.org)；[Patterns for LLM systems](https://eugeneyan.com/writing/llm-patterns/)，Eugene Yan；[Evals FAQ](https://hamel.dev/blog/posts/evals-faq/)、[Using LLM-as-a-Judge](https://hamel.dev/blog/posts/llm-judge/)，Hamel Husain；[评测里的统计学](https://www.anthropic.com/research/statistical-approach-to-model-evals)，Anthropic
 - [Embeddings](https://simonwillison.net/2023/Oct/23/embeddings/)、[Prompt injection 系列](https://simonwillison.net/series/prompt-injection/)，Simon Willison
 - [Function calling](https://platform.openai.com/docs/guides/function-calling)、[OpenAI Cookbook](https://cookbook.openai.com)
-- [Chunking strategies](https://www.pinecone.io/learn/chunking-strategies/)、[NLP for semantic search](https://www.pinecone.io/learn/series/nlp/)，Pinecone；[MTEB 排行榜](https://huggingface.co/spaces/mteb/leaderboard)
+- [Chunking strategies](https://www.pinecone.io/learn/chunking-strategies/)、[NLP for semantic search](https://www.pinecone.io/learn/series/nlp/)、[检索指标](https://www.pinecone.io/learn/offline-evaluation/)、[重排](https://www.pinecone.io/learn/series/rag/rerankers/)，Pinecone；[RRF 论文](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf)；[MTEB 排行榜](https://huggingface.co/spaces/mteb/leaderboard)
 - [Practical BM25](https://www.elastic.co/blog/practical-bm25-part-2-the-bm25-algorithm-and-its-variables)，Elastic；[Introduction to Information Retrieval](https://nlp.stanford.edu/IR-book/)，斯坦福（编写时网站暂时打不开）
-- [MCP 入门](https://modelcontextprotocol.io/docs/getting-started/intro)、[规范](https://modelcontextprotocol.io/specification/2025-11-25)、[JSON-RPC](https://www.jsonrpc.org/specification)
+- [MCP 入门](https://modelcontextprotocol.io/docs/getting-started/intro)、[自己写一个服务](https://modelcontextprotocol.io/docs/develop/build-server)、[规范](https://modelcontextprotocol.io/specification/2025-11-25)、[JSON-RPC](https://www.jsonrpc.org/specification)
 
 ## JavaScript、Node、TypeScript
 
@@ -58,6 +58,7 @@
 ## 测试、部署、工程
 
 - [Write tests](https://kentcdodds.com/blog/write-tests)、[Practical Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html)、[Vitest](https://vitest.dev/guide/)、[Playwright](https://playwright.dev/docs/best-practices)
+- 调试：[A debugging manifesto](https://jvns.ca/blog/2022/12/08/a-debugging-manifesto/)，Julia Evans；[The Debugging Book](https://www.debuggingbook.org/)，Andreas Zeller；[git bisect](https://git-scm.com/docs/git-bisect)
 - [Docker 入门](https://docs.docker.com/get-started/)、[最佳实践](https://docs.docker.com/build/building/best-practices/)、[多阶段构建](https://docs.docker.com/build/building/multi-stage/)；[GitHub Actions](https://docs.github.com/en/actions/get-started/quickstart)；[Google SRE](https://sre.google/books/)
 - [Pro Git](https://git-scm.com/book/zh/v2) **[中]**；[Refactoring](https://refactoring.com)；[Google 代码评审指南](https://google.github.io/eng-practices/)；[Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；[Semantic Versioning](https://semver.org)
 - [MIT：计算机教育中缺失的一课](https://missing.csail.mit.edu/) **[中]**（[社区译本](https://missing-semester-cn.github.io/)）

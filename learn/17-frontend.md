@@ -95,4 +95,4 @@ el.innerHTML = DOMPurify.sanitize(marked.parse(raw), { ALLOWED_TAGS: ['p', 'stro
 - [ ] 能给一个页面加上深色模式
 - [ ] 能只用键盘走完一次提问
 
-下一章：[测试](18-testing.md)
+下一章：[测试与调试](18-testing.md)
