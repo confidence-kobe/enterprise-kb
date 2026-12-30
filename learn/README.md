@@ -19,8 +19,8 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 | 材料 | 是什么 | 怎么用 |
 |---|---|---|
 | **章节** | 22 篇，先讲问题，再讲原理和项目里的真代码 | 按顺序读 |
-| **[实验](labs/)** | 20 个能直接运行的小程序，结论由程序自动核对 | 读之前先跑，读完再改坏它 |
-| **[演示台](interactive/index.html)** | 12 个可以动手拨的演示 | 看不懂文字时来玩 |
+| **[实验](labs/)** | 25 个能直接运行的小程序，结论由程序自动核对 | 读之前先跑，读完再改坏它 |
+| **[演示台](interactive/index.html)** | 13 个可以动手拨的演示 | 看不懂文字时来玩 |
 | **动画短片** | [项目拆解](animations/overview/index.html)、[底层原理](animations/principles/index.html)，各约两分钟，需要联网 | 开头看一遍，学完再看一遍 |
 
 ## 路线图
@@ -35,7 +35,7 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 | [3 HTTP 与 Express](03-http.md) | 请求、状态码、中间件 | `03-mini-express.mjs` | 3 小时 |
 | [4 SQLite](04-sqlite.md) | 索引、事务、迁移 | `04-sqlite.mjs` | 4 小时 |
 | [5 登录与权限](05-auth.md) | 哈希、JWT、授权 | `05-auth.mjs` | 4 小时 |
-| [6 文件与路径安全](06-files.md) | 上传、解析、OCR、路径穿越 | `06-path-safety.mjs` | 3 小时 |
+| [6 文件与路径安全](06-files.md) | 上传、解析、OCR、路径穿越 | `06-path-safety.mjs`、`06b-parse-files.mjs` | 4 小时 |
 | [7 队列与工作线程](07-workers.md) | 把重活挪走 | `07-worker-queue.mjs` | 3 小时 |
 
 ### 第二部分　AI：这个项目的核心
@@ -46,27 +46,27 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 | [9 调用模型与流式输出](09-streaming.md) | 提示词、SSE、拼接 | `09-streaming.mjs` | 3 小时 |
 | [10 RAG 与分块](10-rag.md) | 开卷考试 | `10-chunking.mjs` | 3 小时 |
 | [11 全文检索](11-search.md) | 倒排索引、中文、BM25 | `11-search.mjs` | 4 小时 |
-| [12 向量检索](12-embeddings.md) | 用数字表示意思 | `12-embeddings.mjs` | 3 小时 |
+| [12 向量检索](12-embeddings.md) | 用数字表示意思，量一量哪种检索更好 | `12-embeddings.mjs`、`12b-retrieval-eval.mjs` | 5 小时 |
 | [13 工具调用与智能体](13-agent.md) | 一个循环 | `13-agent.mjs` | 4 小时 |
 | [14 上下文与提示词注入](14-context.md) | 模型被骗了怎么办 | `14-context-injection.mjs` | 3 小时 |
-| [15 核对与评测](15-verify-eval.md) | 你怎么知道它是对的 | `15-verify-eval.mjs` | 5 小时 |
-| [16 MCP](16-mcp.md) | 让别的 AI 用你的知识库 | `16-mcp.mjs` | 2 小时 |
+| [15 核对与评测](15-verify-eval.md) | 你怎么知道它是对的，涨了 3% 是不是运气 | `15-verify-eval.mjs`、`15b-eval-noise.mjs` | 6 小时 |
+| [16 MCP](16-mcp.md) | 让别的 AI 用你的知识库，再自己写一个服务 | `16-mcp.mjs`、`16b-my-mcp-server.mjs` | 3 小时 |
 
 ### 第三部分　交付：让别人真的能用
 
 | 章 | 学什么 | 实验 | 约需 |
 |---|---|---|---|
 | [17 前端](17-frontend.md) | 流式界面、XSS、可用性 | `17-frontend.mjs` | 4 小时 |
-| [18 测试](18-testing.md) | 三层测试、假模型 | `18-mutation-test.mjs` | 3 小时 |
+| [18 测试与调试](18-testing.md) | 三层测试、假模型、怎样找到 bug | `18-mutation-test.mjs`、`18b-bisect.mjs` | 4 小时 |
 | [19 部署与运维](19-ship.md) | Docker、CI、备份 | `19-backup.mjs` | 4 小时 |
 | [20 工程实践](20-engineering.md) | 重构、依赖、取舍 | | 2 小时 |
 | [21 结业项目](21-capstone.md) | 从空文件写一个知识库 | [`capstone/`](capstone/) | 10–20 小时 |
 
-总共大约 80 到 95 小时，每周 8 小时的话，两个半月左右。时间是估计，按自己的节奏来。
+总共大约 90 到 100 小时，每周 8 小时的话，三个月左右。时间是估计，按自己的节奏来。
 
 ### 时间不够？
 
-- **只想懂 AI（约 27 小时）**：0 → 8 → 9 → 10 → 13 → 14 → 15
+- **只想懂 AI（约 30 小时）**：0 → 8 → 9 → 10 → 13 → 14 → 15
 - **只想最快做出东西（约 30 小时）**：0 → 3 → 4 → 9 → 10 → 13 → 21，卡住时再回头补
 - **只有一个周末**：0、演示台、第 8 章的 Karpathy 视频、第 13 章和它的实验
 
@@ -76,7 +76,7 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 
 ```bash
 node learn/labs/11-search.mjs
-npx tsx learn/labs/10-chunking.mjs      # 02、10、14、15、16 这五个用 tsx
+npx tsx learn/labs/10-chunking.mjs      # 02、06b、10、12b、14、15、16 用 tsx
 ```
 
 - Windows、macOS、Linux 都一样。Windows 上第 6 章的软链接实验可能因为权限自动跳过，不影响其他部分。
