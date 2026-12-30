@@ -50,6 +50,7 @@
 | 事情 | 怎么做 |
 |---|---|
 | 启动 | `npm run build && npm start`，或 `docker compose up -d --build`（见 DEPLOYMENT.md） |
+| 停止 | 终端里按 Ctrl+C，或 `docker compose stop`。会等正在输出的回答说完，最多 30 秒 |
 | 看是否正常 | `GET /healthz`（服务在运行）、`GET /readyz`（同时报告模型服务能否连上：`llmOnline`） |
 | 备份 | 设置 `BACKUP_INTERVAL_HOURS=24` 开启自动备份（`.env.example` 和 docker-compose 默认已开启），写到 `BACKUP_DIR`；手动备份用 `npm run backup` 或管理台「设置」里的「立即备份」。**备份要复制到另一台机器上才算数。** |
 | 恢复 | 停服务，用备份里的数据库和文档目录替换现有的，再启动。详见 DEPLOYMENT.md「备份与恢复」 |

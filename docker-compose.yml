@@ -28,6 +28,8 @@ services:
       - enterprise_kb_data:/app/data
       - enterprise_kb_storage:/app/storage
     restart: unless-stopped
+    # 停止时程序最多等 30 秒，让正在输出的回答说完；这里要比 30 秒长
+    stop_grace_period: 35s
 
 volumes:
   enterprise_kb_data:

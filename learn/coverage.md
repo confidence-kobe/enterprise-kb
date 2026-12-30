@@ -41,6 +41,7 @@
 | 文件 | 职责 | 章 |
 |---|---|---|
 | `src/server.ts` | 装配和启动 | 3 |
+| `src/shutdown.ts` | 平稳停机 | 19 |
 | `src/config.ts` `src/env.ts` | 读配置，解析环境变量 | 1、19 |
 | `src/nodeVersion.ts` | 启动时检查 Node 版本 | 19 |
 | `src/db.ts` | 表结构、查询、检索 | 4、11、12 |

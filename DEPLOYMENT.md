@@ -137,6 +137,15 @@ docker compose start enterprise-kb
 - 浏览器发往 `/mcp` 的请求必须来自本站，或来自 `CORS_ORIGIN` 里列出的域名。命令行和桌面版 MCP 客户端不发送 `Origin` 请求头，不受影响。
 - 员工离职时，删除其账号会同时删除其所有密钥。只想停用某一个工具时，在 API 接入 标签页吊销对应的密钥即可。
 
+## 停止和重启
+
+停止服务时，程序不再接受新请求，等正在输出的回答说完再退出，最多等 30 秒，超时的才会中断。没建完的索引会在下次启动时重做。
+
+- **Docker Compose：** `stop_grace_period` 已设为 35 秒，不用另外配置。
+- **单独用 `docker stop`：** 默认只等 10 秒，请写成 `docker stop -t 35 容器名`。
+- **systemd 等进程管理工具：** 直接运行 `node dist/server.js`，不要套一层 `npm start`，否则停止信号可能只送到 npm，程序收不到。等待时间也要设成 35 秒以上。
+- **在终端里：** 按一次 Ctrl+C 是平稳停止，再按一次立即退出。
+
 ## 运维说明
 
 - `data/`、`storage/`、`.env`、`node_modules/` 和 `dist/` 有意不纳入 git 管理。

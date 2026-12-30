@@ -98,7 +98,11 @@ kb.example.com {
 3. 等手上的做完，但要有时限，比如 30 秒。
 4. 退出。
 
-**这个项目没有做这一步。** 而且在容器里还有一个很少人知道的细节：Linux 对编号为 1 的进程有特殊规则，程序自己不处理 `SIGTERM`，信号就会被忽略。`docker stop` 于是白等 10 秒，然后强行杀掉。数据不会坏，因为 SQLite 不怕突然中断，没建完的索引启动时会重做，丢的只是正在说的那几句话。对内部工具可以接受，但你应该知道它在那里。练习 4 就是把它补上。
+项目的实现在 `src/shutdown.ts`，不到 50 行。有三个细节值得学：
+
+- **不处理就等于没收到。** Linux 对容器里编号为 1 的进程有特殊规则：程序自己不处理 `SIGTERM`，信号会被忽略。`docker stop` 于是白等 10 秒，然后强行杀掉。这个项目以前就是这样，直到写这一章时才发现。
+- **外面等的时间要比里面长。** 程序最多等 30 秒，Compose 里的 `stop_grace_period` 就要设得更长（35 秒），否则没等完照样被杀。
+- **只等该等的。** 没建完的索引启动时会重做，备份全部写完才改名，它们不怕中断，所以不用等。
 
 ## 上线后要看什么
 
@@ -115,26 +119,16 @@ kb.example.com {
 1. 在本机运行 `docker build -t enterprise-kb:local .` 两次，比较时间。改一行 `src/` 里的代码再来一次，哪些步骤用了缓存？
 2. 真的做一次恢复演练：`npm run backup`，删掉一份文档，再按 `DEPLOYMENT.md` 恢复。记下用了多久。
 3. 备份默认和数据放在同一个卷里。这能防住什么，防不住什么？
-4. **给项目加上平稳停机。** 在 `src/server.ts` 的 `startServer()` 里动手，先自己写，再看答案。怎么验证它真的有用？
+4. 读 `src/shutdown.ts`，然后把 `server.closeIdleConnections()` 那一处改成 `undefined`，运行 `npx vitest run test/shutdown.test.ts`。哪些测试会失败？为什么？
+5. 亲眼看一次：`npm run dev` 启动，问一个答案较长的问题，说到一半时在终端按 Ctrl+C。会发生什么？再按一次呢？
 
 <details><summary>答案</summary>
 
 1. 装依赖那一步会显示 CACHED，从 `COPY src` 开始重新执行。
 2. 你量出来的时间，就是出事时公司要停摆的时间。提前知道它，比什么都重要。
 3. 能防误删和升级失败，防不住硬盘损坏、服务器丢失和勒索软件。重要数据遵循 3-2-1：三份副本，两种介质，一份放在别处。
-4. 把 `app.listen` 的返回值存下来，再处理信号：
-
-   ```ts
-   const server = app.listen(PORT)
-   for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => {
-     console.log('正在收尾，不再接受新请求')
-     server.close(() => process.exit(0))
-     setTimeout(() => process.exit(1), 30_000).unref()
-   })
-   server.on('listening', async () => { /* 原来写在 listen 回调里的内容 */ })
-   ```
-
-   验证：用一个慢慢吐字的假模型，提问，说到一半时执行 `kill 进程号`。编写教程时在项目副本上试过，原版停在"年假有五"，改完以后完整收到"年假有五天的说明。"。用 Docker 部署的话，还要在 Compose 里加 `stop_grace_period: 35s`，否则 10 秒一到照样被杀。Windows 没有这套信号，这个练习请在 macOS、Linux 或 WSL 里做。
+4. 第一个和第三个，都是因为迟迟等不到停机完成。请求做完后，浏览器会留着连接准备下次再用，Node 默认要过 5 秒才关掉它。回答早就说完了，程序却还在等一条空闲的连接。所以要每隔一会儿主动关掉空闲的。
+5. 终端先打印"正在停止"，回答会完整说完，然后程序退出。超过 30 秒还没说完的会被切断。过一秒再按一次 Ctrl+C，则立即退出，回答停在半句。
 </details>
 
 ## 深入学习

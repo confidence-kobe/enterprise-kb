@@ -13,7 +13,7 @@
  *   Express 应用           安全响应头、CORS、静态文件、登录限速
  *   各类路由               认证、密钥、知识库、成员、文档、统计、对话、
  *                          问答（SSE）、反馈、搜索、MCP、管理员、备份、配置
- *   启动                   补建旧文档索引、开始监听端口、启动自动备份
+ *   启动                   补建旧文档索引、开始监听端口、启动自动备份、处理停止信号
  *
  * 数据访问都在 db.ts，大模型调用在 executor.ts，认证在 auth.ts。
  */
@@ -27,7 +27,7 @@ import * as path from 'node:path'
 import * as fs from 'node:fs'
 import * as url from 'node:url'
 
-import { initDb, ensureAdmin, getAllKbs, 
+import { initDb, closeDb, ensureAdmin, getAllKbs, 
          
          
          listDocs, 
@@ -43,6 +43,7 @@ import { isEmbeddingEnabled } from './embedding.js'
 import { configureProxyFromEnv } from './proxy.js'
 import { IS_PRODUCTION, PORT, LLM_BASE_URL, LLM_PROVIDER, STORAGE_PATH, DB_PATH, BACKUP_DIR, BACKUP_KEEP, BACKUP_INTERVAL_HOURS, ADMIN_USER, ADMIN_PASS, corsOrigins, TRUST_PROXY, validateRuntimeConfig, llm } from './config.js'
 import { sweepExpired } from './rateLimit.js'
+import { exitGracefullyOnSignal } from './shutdown.js'
 import { registerGapRoutes } from './routes/gaps.js'
 import { registerAuthRoutes } from './routes/auth.js'
 import { registerKbRoutes } from './routes/kbs.js'
@@ -225,7 +226,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 })
 
 export function startServer(): void {
-  app.listen(PORT, async () => {
+  const server = app.listen(PORT, async () => {
   console.log('\n企业知识库系统已启动')
   console.log(`地址：http://localhost:${PORT}`)
   console.log(`模型：${llm.model}  (${LLM_BASE_URL})`)
@@ -238,6 +239,7 @@ export function startServer(): void {
     console.log(`[backup] 自动备份已开启：每 ${BACKUP_INTERVAL_HOURS} 小时一次，保留最近 ${BACKUP_KEEP} 份（${BACKUP_DIR}）`)
   }
   })
+  exitGracefullyOnSignal(server, closeDb)
 }
 
 /**
