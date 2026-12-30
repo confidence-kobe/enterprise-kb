@@ -962,9 +962,13 @@ npm start        # 生产：运行 dist/server.js
 
 `docker-compose.yml` 把数据库和文档分别保存在 `enterprise_kb_data`、`enterprise_kb_storage` 两个命名数据卷里，容器以 `node` 用户运行，默认每天自动备份到数据卷内的 `/app/data/backups`。
 
+### 平稳停机
+
+收到 `SIGTERM` 或 `SIGINT` 后，`src/shutdown.ts` 停止接受新连接，等进行中的请求做完再退出（退出码 0）；超过 30 秒就切断（退出码 1）。Node 在容器里是 1 号进程，不自己处理 `SIGTERM` 就会被忽略，所以这一步不能省；CI 会检查 `docker stop` 之后退出码为 0。Compose 的 `stop_grace_period`（35 秒）要比程序的 30 秒长。
+
 ### CI 与发布
 
-- `.github/workflows/ci.yml`：`npm ci` → `npm run check`（编译 + 测试 + 依赖审计），浏览器测试作为单独的任务；另有一个任务构建 Docker 镜像，以生产模式启动并等 `/healthz` 返回，再确认用默认管理员密码启动会被拒绝。
+- `.github/workflows/ci.yml`：`npm ci` → `npm run check`（编译 + 测试 + 依赖审计），浏览器测试作为单独的任务；另有一个任务构建 Docker 镜像，以生产模式启动并等 `/healthz` 返回，确认能平稳停止，再确认用默认管理员密码启动会被拒绝。
 - `.github/workflows/release.yml`：推送 `v*` tag 时重新检查、打包，并从 `CHANGELOG.md` 提取对应版本的说明发布 GitHub Release。流程见 `RELEASE.md`。
 - Dependabot 每周检查 npm 依赖和 GitHub Actions 的更新。
 
@@ -994,6 +998,7 @@ enterprise-kb/
 │   ├── kbExecutor.ts         # 单个知识库的问答执行器（问答、MCP、重新验证共用）
 │   ├── access.ts             # 权限判断、返回前端前的信息过滤、审计日志
 │   ├── rateLimit.ts          # 登录和问答限速
+│   ├── shutdown.ts           # 平稳停机：等进行中的回答说完再退出
 │   ├── env.ts                # 读取环境变量的小工具
 │   ├── fileTypes.ts          # 文件类型白名单、导入限制、OCR 设置
 │   ├── upload.ts             # 网页上传（multer）配置

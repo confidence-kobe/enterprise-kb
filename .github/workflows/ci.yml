@@ -87,6 +87,13 @@ jobs:
           docker logs kb
           exit 1
 
+      # 容器里的程序必须自己处理停止信号，否则会被忽略，到时限后强行结束（退出码 137）
+      - name: Stop gracefully
+        run: |
+          docker stop -t 35 kb
+          docker logs kb | tail -3
+          test "$(docker inspect -f '{{.State.ExitCode}}' kb)" = 0
+
       # 生产环境必须拒绝默认的管理员密码（启动检查不能被改掉）
       - name: Refuse to start with the default admin password
         run: |
