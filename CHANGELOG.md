@@ -58,6 +58,7 @@
 - openai 7.45.1 → 7.53.0：中间版本只涉及 Responses、Realtime、Agents 等接口，问答用的 Chat Completions 流式和工具调用没有变化；已用会并行调用工具、分片返回参数的模拟模型实测网页问答、跨库问答和 MCP 的 `ask_knowledge_base`。
 - officeparser 8.4.0 → 8.6.0、marked 18.1.2 → 18.1.3、vitest 5.0.5 → 5.1.0（只用于测试）。
 - **安全：** 把间接依赖 `semver`（由 `jsonwebtoken` 引入）从 7.7.4 升级到 7.8.6，修复 GHSA-rfgr-cjwv-66j6（解析版本范围时的正则拒绝服务，中危）。
+- **安全：** 把间接依赖 `minimatch` 从 11.0.10 升级到 11.0.26，修复 GHSA-p9q2-3w37-w9wr（特制的匹配规则会长时间占用 CPU，中危）。
 
 ## [1.4.0] - 2026-11-09
 
