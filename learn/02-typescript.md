@@ -86,6 +86,8 @@ type Infer<S> = S extends Schema<infer T> ? T : never
 
 ## 练习
 
+**先动手写**：[编程练习](katas/katas.mjs)第 2 题，检查外来数据。写完运行 `node learn/katas/check.mjs 2`。
+
 1. 打开 `learn/labs/02-types.ts`，取消 `done` 那一行的注释，再运行文件开头写的类型检查命令。错误出现在哪一行？为什么是那里？
 2. 项目里的 `question` 如果收到数字 42，会发生什么？
 3. 在第二个实验里，把 `p.query.trim()` 改成 `p.qurey.trim()`，直接运行会怎样？跑类型检查（把第 1 题的命令换成这个文件名，再加上 `--allowJs`）又会怎样？

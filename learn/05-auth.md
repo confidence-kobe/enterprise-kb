@@ -104,6 +104,8 @@ const { name, description, system_prompt } = req.body     // 多塞的一概不�
 
 ## 练习
 
+**先动手写**：[编程练习](katas/katas.mjs)第 4 题，限速，而且不漏内存。写完运行 `node learn/katas/check.mjs 4`。
+
 1. 在演示台里把角色改成 `admin`，再勾上"偷到了密钥"。为什么页面说改了也没用？那偷到密钥到底有多严重？
 2. `qaRateLimit` 按用户限制每分钟 20 次。它主要防的是什么？
 3. 一个知识库设成了"公开"。普通用户能往里面上传文档吗？去 `src/access.ts` 找答案。

@@ -14,13 +14,14 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 
 然后用浏览器打开 [`learn/interactive/index.html`](interactive/index.html)，双击文件就行，不用联网。随便拨弄几下，再从第 0 章开始读。
 
-## 四种材料
+## 六种材料
 
 | 材料 | 是什么 | 怎么用 |
 |---|---|---|
 | **章节** | 23 篇，先讲问题，再讲原理和项目里的真代码 | 按顺序读 |
 | **[实验](labs/)** | 36 个能直接运行的小程序，结论由程序自动核对 | 读之前先跑，读完再改坏它 |
 | **[演示台](interactive/index.html)** | 14 个可以动手拨的演示 | 看不懂文字时来玩 |
+| **[编程练习](katas/katas.mjs)** | 14 个 5 到 15 行的小函数，自己写，自动判分，附[参考答案](katas/answers.mjs) | 读完对应的章节就写，写不出来说明还没真懂 |
 | **[复习题库](interactive/quiz.html)** | 86 道题，自动安排哪天该复习哪几题 | 每学完一章就去做，之后每天五分钟 |
 | **动画短片** | [项目拆解](animations/overview/index.html)、[底层原理](animations/principles/index.html)，各约两分钟，需要联网 | 开头看一遍，学完再看一遍 |
 
@@ -69,13 +70,25 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 |---|---|---|---|
 | [22 AI 工程进阶](22-ai-engineering.md) | 选模型和量化、结构化输出、追踪、费用 | `22-structured-output.mjs`、`22b-quantize.mjs`、`22c-trace.mjs` | 4 小时 |
 
-总共大约 100 到 115 小时，每周 8 小时的话，三个月出头。时间是估计，按自己的节奏来。
+总共大约 105 到 125 小时（含编程练习），每周 8 小时的话，三个多月。时间是估计，按自己的节奏来。
 
 ### 时间不够？
 
 - **只想懂 AI（约 35 小时）**：0 → 8 → 9 → 10 → 13 → 14 → 15 → 22
 - **只想最快做出东西（约 35 小时）**：0 → 3 → 4 → 9 → 10 → 13 → 21，卡住时再回头补
 - **只有一个周末**：0、演示台、第 8 章的 Karpathy 视频、第 13 章和它的实验
+
+### 怎样才算真的会
+
+看得懂和写得出来是两回事。从第 1 章起，每学完一章就写一道[编程练习](katas/katas.mjs)：
+
+```bash
+cp learn/katas/katas.mjs learn/katas/mine.mjs   # 只需要一次，然后在 mine.mjs 里写
+node learn/katas/check.mjs                      # 看进度和第一个没过的错在哪
+node learn/katas/check.mjs 6                    # 只看第 6 题
+```
+
+**写的时候别让 AI 代劳**，也先别看[参考答案](katas/answers.mjs)。卡住二十分钟以上，再回看那一章。写完以后倒是值得让 AI 点评，再和参考答案比一比。
 
 ### 怎样才不会忘
 

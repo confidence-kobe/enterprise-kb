@@ -80,6 +80,8 @@ import { chunkDocument } from './documentChunker.js'      // 别的文件：拿�
 
 ## 练习
 
+**先动手写**：[编程练习](katas/katas.mjs)第 1 题，限量并发：一次最多同时做几件。写完运行 `node learn/katas/check.mjs 1`。
+
 1. 实验第二部分，把 `Promise.all` 里的一个 `sleep(100)` 改成 `sleep(300)`。总耗时会是多少？
 2. 在 `src/routes/qa.ts` 找到 `keepalive`。如果某段代码把主线程占住 60 秒，这个保活还有用吗？
 3. 新建一个文件，写上 `setInterval(() => console.log('还活着'), 500); setTimeout(async () => { throw new Error('出错了') }, 1200)`，运行它。会看到几次"还活着"？

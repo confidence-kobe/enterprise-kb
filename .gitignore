@@ -16,3 +16,7 @@ coverage/
 playwright-report/
 test-results/
 eval/results/
+
+# 教程里自己写的练习和结业项目
+learn/katas/mine.mjs
+learn/capstone/mine.mjs
