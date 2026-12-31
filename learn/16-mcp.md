@@ -41,7 +41,7 @@ MCP（Model Context Protocol）是一个公开的统一标准：数据源实现�
 
 分错了，模型就看不到错误原因，也就没机会自己纠正。
 
-**2. 权限完全复用。** MCP 请求带着 API 密钥，走同一个 `requireAuth`，身份就是密钥主人的身份，他能看什么，AI 就能看什么。`handleMcpMessage` 本身不懂权限，它只使用传进来的一组操作（`KnowledgeBaseAccess`），由 `src/routes/mcp.ts` 按当前用户实现。
+**2. 权限完全复用。** MCP 请求带着 API 密钥（数据库里只存它的哈希，和密码一个道理，所以创建时只显示一次），走同一个 `requireAuth`，身份就是密钥主人的身份，他能看什么，AI 就能看什么。`handleMcpMessage` 本身不懂权限，它只使用传进来的一组操作（`KnowledgeBaseAccess`），由 `src/routes/mcp.ts` 按当前用户实现。
 
 这叫**依赖注入**：核心逻辑不关心数据从哪来。好处立刻能看到，实验和测试不用启动服务器、不用数据库，传几个假函数进去就能跑。
 

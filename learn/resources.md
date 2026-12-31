@@ -32,6 +32,7 @@
 - [Applied LLMs](https://applied-llms.org)；[Patterns for LLM systems](https://eugeneyan.com/writing/llm-patterns/)，Eugene Yan；[Evals FAQ](https://hamel.dev/blog/posts/evals-faq/)、[Using LLM-as-a-Judge](https://hamel.dev/blog/posts/llm-judge/)，Hamel Husain；[评测里的统计学](https://www.anthropic.com/research/statistical-approach-to-model-evals)，Anthropic
 - [Embeddings](https://simonwillison.net/2023/Oct/23/embeddings/)、[Prompt injection 系列](https://simonwillison.net/series/prompt-injection/)，Simon Willison
 - [Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)，Amazon；[Retry strategies, visualized](https://encore.dev/blog/retries)，动画
+- 选模型、管格式、省钱（第 22 章）：[A Visual Guide to Quantization](https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-quantization)，Maarten Grootendorst；[Structured Outputs](https://openai.com/index/introducing-structured-outputs-in-the-api/)，OpenAI；[Building A Generative AI Platform](https://huyenchip.com/2024/07/25/genai-platform.html)，Chip Huyen；[How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)，Anthropic，讲清了多智能体什么时候才值得
 - [Function calling](https://platform.openai.com/docs/guides/function-calling)、[OpenAI Cookbook](https://cookbook.openai.com)
 - [Chunking strategies](https://www.pinecone.io/learn/chunking-strategies/)、[NLP for semantic search](https://www.pinecone.io/learn/series/nlp/)、[检索指标](https://www.pinecone.io/learn/offline-evaluation/)、[重排](https://www.pinecone.io/learn/series/rag/rerankers/)，Pinecone；[RRF 论文](https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf)；[MTEB 排行榜](https://huggingface.co/spaces/mteb/leaderboard)
 - [Practical BM25](https://www.elastic.co/blog/practical-bm25-part-2-the-bm25-algorithm-and-its-variables)，Elastic；[Introduction to Information Retrieval](https://nlp.stanford.edu/IR-book/)，斯坦福（编写时网站暂时打不开）
@@ -55,6 +56,7 @@
 
 - [Learn CSS](https://web.dev/learn/css)、[Learn JavaScript](https://web.dev/learn/javascript)、[Learn Accessibility](https://web.dev/learn/accessibility)，Google
 - MDN：[SSE](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events)、[Readable streams](https://developer.mozilla.org/en-US/docs/Web/API/Streams_API/Using_readable_streams)、[CSS 变量](https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties)
+- [内容安全策略（CSP）](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/CSP) **[中]**，MDN；[CSP Evaluator](https://csp-evaluator.withgoogle.com)，Google
 - [React 哲学](https://zh-hans.react.dev/learn/thinking-in-react) **[中]**；[Build your own React](https://pomb.us/build-your-own-react/)，Rodrigo Pombo
 - [Full Stack open](https://fullstackopen.com/zh/)，赫尔辛基大学 **[中]**
 
@@ -63,8 +65,13 @@
 - [Write tests](https://kentcdodds.com/blog/write-tests)、[Practical Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html)、[Vitest](https://vitest.dev/guide/)、[Playwright](https://playwright.dev/docs/best-practices)
 - 调试：[A debugging manifesto](https://jvns.ca/blog/2022/12/08/a-debugging-manifesto/)，Julia Evans；[The Debugging Book](https://www.debuggingbook.org/)，Andreas Zeller；[git bisect](https://git-scm.com/docs/git-bisect)
 - [Docker 入门](https://docs.docker.com/get-started/)、[最佳实践](https://docs.docker.com/build/building/best-practices/)、[多阶段构建](https://docs.docker.com/build/building/multi-stage/)；[Caddy 反向代理](https://caddyserver.com/docs/quick-starts/reverse-proxy)；[Express behind proxies](https://expressjs.com/en/guide/behind-proxies.html)；[GitHub Actions](https://docs.github.com/en/actions/get-started/quickstart)；[Google SRE](https://sre.google/books/)
-- [Pro Git](https://git-scm.com/book/zh/v2) **[中]**；[Refactoring](https://refactoring.com)；[Google 代码评审指南](https://google.github.io/eng-practices/)；[Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；[Semantic Versioning](https://semver.org)
+- 性能和内存：[Profiling](https://nodejs.org/en/learn/getting-started/profiling)、[Heap Snapshot](https://nodejs.org/en/learn/diagnostics/memory/using-heap-snapshot)，Node 官方
+- [Learn Git Branching](https://learngitbranching.js.org/) **[中]**，在网页里动手练 Git，图形化；[Pro Git](https://git-scm.com/book/zh/v2) **[中]**；[Refactoring](https://refactoring.com)；[Google 代码评审指南](https://google.github.io/eng-practices/)；[Keep a Changelog](https://keepachangelog.com/en/1.1.0/)；[Semantic Versioning](https://semver.org)
 - [MIT：计算机教育中缺失的一课](https://missing.csail.mit.edu/) **[中]**（[社区译本](https://missing-semester-cn.github.io/)）
+
+## 怎么学得牢
+
+- [How To Remember Anything Forever-ish](https://ncase.me/remember/)，Nicky Case：能玩的漫画，讲间隔重复
 
 ## 值得长期关注的人
 

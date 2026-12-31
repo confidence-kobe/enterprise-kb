@@ -61,6 +61,20 @@ el.innerHTML = DOMPurify.sanitize(marked.parse(raw), { ALLOWED_TAGS: ['p', 'stro
 
 又是白名单，不是黑名单。你已经第三次见到它了（API 密钥、上传类型、HTML 标签）。
 
+### 第二道防线：CSP
+
+净化是人写的，人会漏。万一漏了，还可以让**浏览器**拒绝运行来路不明的脚本。服务器发一个响应头：
+
+```
+Content-Security-Policy: default-src 'self'
+```
+
+意思是"这个页面只运行从我自己的地址下载的脚本"。`<script src="/chat.js">` 照常工作，`onerror="…"` 和直接写在页面里的 `<script>` 一律不执行。用真的浏览器试过：同一段攻击代码，不加这个头，脚本运行了；加上之后，没有运行。
+
+**这个项目没有加**，`HANDOFF.md` 的已知局限里写着。原因是直接加上，它自己的三个页面也会被拦：`index.html` 开头有防闪屏的内联脚本，好些地方还写了内联样式。要先把内联脚本搬进单独的文件。
+
+很多网站为了省事，写成 `script-src 'self' 'unsafe-inline'`。页面确实不报错了，但注入的脚本也跟着放行，等于没加。
+
 ## 设计变量：一处改，处处变
 
 `style.css` 的开头定义了所有颜色：
@@ -81,6 +95,7 @@ el.innerHTML = DOMPurify.sanitize(marked.parse(raw), { ALLOWED_TAGS: ['p', 'stro
 |---|---|
 | 手机能用 | 浏览器开发者工具切到 390 像素宽，不应该有横向滚动 |
 | 只用键盘能操作 | 不碰鼠标，用 Tab 和回车走一遍，焦点看得见 |
+| 读屏软件能念 | 只有图标的按钮要加 `aria-label`；用真的 `<button>`，不要拿 `<div>` 冒充 |
 | 看得清 | 文字和背景的对比度至少 4.5:1 |
 | 等待有反馈 | 每个超过一秒的操作，都告诉用户正在做什么 |
 | 出错说人话 | 说清发生了什么、接下来怎么办，不要只写"错误" |
@@ -90,20 +105,23 @@ el.innerHTML = DOMPurify.sanitize(marked.parse(raw), { ALLOWED_TAGS: ['p', 'stro
 1. 在实验页面的输入框里，自己构造一段能在左边执行、在右边被拦下的内容。
 2. HTML 里写的是 `chat.js?v=33`。这个 `?v=33` 是干什么的？忘记加一会怎样？
 3. 演示台左边三个按钮各漏了一处。用浏览器打开 `learn/interactive/index.html` 的源码，搜"状态与界面"，把它们补上。补完之后，如果再加一个"重命名"按钮，你要改几处？右边呢？
-4. 为什么 `/vendor/marked.min.js` 由自己的服务器提供，而不用公共 CDN？
+4. 不改动任何功能，怎样先看看加上严格的 CSP 会拦住哪些东西？
+5. 为什么 `/vendor/marked.min.js` 由自己的服务器提供，而不用公共 CDN？
 
 <details><summary>答案</summary>
 
 1. 例如 `<img src=x onerror="document.title='被执行了'">`。`<script>` 反而不行，因为通过 `innerHTML` 插入的 `<script>` 不会运行，这也是为什么只过滤 `<script>` 远远不够。
 2. 浏览器会缓存脚本。地址变了，才会去下载新的。忘记加一，用户看到的还是旧界面，而你自己（清过缓存）却发现不了。
 3. 上传时加 `L.empty.hidden = true`，删除时加 `L.count.textContent = say(docs.length)`，清空时加 `L.del.disabled = true`。重命名在左边要自己找到对应的那一行去改；右边只改数据，`render` 一个字都不用动。
-4. 公司内网可能上不了外网；CDN 出问题或被篡改，你的页面也跟着出事；还会把用户的访问信息告诉第三方。
+4. 把响应头的名字换成 `Content-Security-Policy-Report-Only`，浏览器只在控制台里报告，不真的拦。在 `src/server.ts` 设置其他安全响应头的地方加一行，打开各个页面看控制台，就得到了一份待办清单。看完用 `git checkout src/` 还原。
+5. 公司内网可能上不了外网；CDN 出问题或被篡改，你的页面也跟着出事；还会把用户的访问信息告诉第三方。
 </details>
 
 ## 深入学习
 
 - [Learn CSS](https://web.dev/learn/css) 和 [Learn Accessibility](https://web.dev/learn/accessibility)（英文，Google）：系统、现代、免费。
 - [现代 JavaScript 教程：文档](https://zh.javascript.info/document)（中文）：操作页面元素的完整讲解。
+- [内容安全策略（CSP）](https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Guides/CSP)（中文，MDN）；写好之后用 Google 的 [CSP Evaluator](https://csp-evaluator.withgoogle.com) 检查有没有漏洞。
 - [React 哲学](https://zh-hans.react.dev/learn/thinking-in-react)（中文，官方）：哪怕不打算用 React，也值得读，讲的是怎样拆分界面和状态。
 - [Build your own React](https://pomb.us/build-your-own-react/)（英文，交互网页）：一步步写出一个迷你 React，看懂"只更新变了的部分"是怎么做到的。
 - [PortSwigger：Cross-site scripting](https://portswigger.net/web-security/cross-site-scripting)（英文，免费）：带靶场，亲手攻击一次。
