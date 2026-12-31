@@ -102,6 +102,8 @@ Content-Security-Policy: default-src 'self'
 
 ## 练习
 
+**先动手写**：[编程练习](katas/katas.mjs)第 14 题，自动转义的模板。写完运行 `node learn/katas/check.mjs 14`。
+
 1. 在实验页面的输入框里，自己构造一段能在左边执行、在右边被拦下的内容。
 2. HTML 里写的是 `chat.js?v=33`。这个 `?v=33` 是干什么的？忘记加一会怎样？
 3. 演示台左边三个按钮各漏了一处。用浏览器打开 `learn/interactive/index.html` 的源码，搜"状态与界面"，把它们补上。补完之后，如果再加一个"重命名"按钮，你要改几处？右边呢？

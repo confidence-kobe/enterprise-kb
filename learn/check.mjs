@@ -15,13 +15,13 @@ const report = (name, list, total) => { problems += list.length; console.log(`${
 
 // 一、实验。17 是一直运行的网页服务，只检查语法；用到 src/ 的要用 tsx
 const failed = [], labs = fs.readdirSync(path.join(here, 'labs')).filter(f => /^\d/.test(f)).sort().map(f => `labs/${f}`)
-for (const lab of [...labs, 'capstone/check.mjs']) {
+for (const lab of [...labs, 'capstone/check.mjs', 'katas/check.mjs']) {
   const file = path.join(here, lab)
-  const args = lab.startsWith('labs/17') ? ['--check', file] : lab.includes('20b') ? [file, '--reveal'] : lab.endsWith('.ts') || read(file).includes('../../src/') ? ['--import', 'tsx', file] : [file]
+  const args = lab.startsWith('labs/17') ? ['--check', file] : lab.startsWith('katas') ? [file, '--answers'] : lab.includes('20b') ? [file, '--reveal'] : lab.endsWith('.ts') || read(file).includes('../../src/') ? ['--import', 'tsx', file] : [file]
   const r = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf-8', timeout: 120_000, env: { ...process.env, NO_COLOR: '1' } })
   if (r.status !== 0) failed.push(`${lab}\n${(r.stdout + r.stderr).trim().split('\n').slice(-6).join('\n')}`)
 }
-report('实验和结业验收', failed, labs.length + 1)
+report('实验、编程练习和结业验收', failed, labs.length + 2)
 
 // 二、站内链接
 const pages = fs.readdirSync(here).filter(f => f.endsWith('.md')), dead = [], external = new Set(); let count = 0

@@ -26,6 +26,8 @@ node learn/capstone/server.mjs
 
 ## 你的任务
 
+动手之前，先确认十四道[编程练习](katas/katas.mjs)都过了：`node learn/katas/check.mjs`。每道 5 到 15 行，是这里最好的热身。还没做的，现在补上，比直接开始更快。
+
 **关掉 `server.mjs`**，自己写一个。不用面对空文件，骨架已经搭好了：每个函数要收什么、还什么、容易在哪里出错，都写在注释里，里面是空的。
 
 ```bash

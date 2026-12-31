@@ -114,6 +114,8 @@ buffer = parts.pop()               // 最后一段可能不完整，留到下次
 
 ## 练习
 
+**先动手写**：[编程练习](katas/katas.mjs)第 6 题（聪明地重试）和第 7 题（解析流式回答）。写完运行 `node learn/katas/check.mjs 6`、`node learn/katas/check.mjs 7`。
+
 1. 演示台里拖到第 5 块附近，看"缓冲区里还凑不齐的部分"。如果直接解析它，会发生什么？
 2. 在 `src/executor.ts` 找到 `mergeStreamedToolName`。它在防什么？
 3. 在第二个实验里，把 `worthRetry` 改成所有 400 以上都重试。哪个结论会失败？在真实项目里会造成什么麻烦？
