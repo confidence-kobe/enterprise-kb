@@ -17,6 +17,8 @@ npm ci
 node learn/labs/01-event-loop.mjs
 ```
 
+`npm ci` 结束时可能会提示有漏洞（vulnerabilities），因为几乎每周都有新的公布。在自己电脑上学习不受影响，但**不要**运行它建议的 `npm audit fix --force`：它会强行换掉大版本，甚至把别的包降级，程序可能就跑不起来了。真要上线时该怎么处理，第 20 章会讲。
+
 看到几个绿色的 ✓，环境就好了。**这套课程的实验都不需要模型密钥，也不会碰你的真实数据。**
 
 ## 如果你还没写过代码
@@ -82,7 +84,7 @@ async function countLines(names) {
 
 ## 过关标准
 
-- [ ] `npm run dev` 能启动，浏览器打开 `http://localhost:8080` 看得到登录页（需要先照 `.env.example` 建好 `.env`）
+- [ ] `npm run dev` 能启动，浏览器打开 `http://localhost:8080` 看得到登录页。启动前先运行 `cp .env.example .env`，再打开 `.env`，把 `JWT_SECRET` 和 `ADMIN_PASSWORD` 换成自己的。没有模型密钥也能启动，只是提问会失败
 - [ ] 不看上面，能在纸上画出六步的流程
 - [ ] 知道"搜索"这个动作是谁执行的
 

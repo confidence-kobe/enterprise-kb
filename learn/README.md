@@ -19,9 +19,9 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 | 材料 | 是什么 | 怎么用 |
 |---|---|---|
 | **章节** | 23 篇，先讲问题，再讲原理和项目里的真代码 | 按顺序读 |
-| **[实验](labs/)** | 35 个能直接运行的小程序，结论由程序自动核对 | 读之前先跑，读完再改坏它 |
+| **[实验](labs/)** | 36 个能直接运行的小程序，结论由程序自动核对 | 读之前先跑，读完再改坏它 |
 | **[演示台](interactive/index.html)** | 14 个可以动手拨的演示 | 看不懂文字时来玩 |
-| **[复习题库](interactive/quiz.html)** | 84 道题，自动安排哪天该复习哪几题 | 每学完一章就去做，之后每天五分钟 |
+| **[复习题库](interactive/quiz.html)** | 86 道题，自动安排哪天该复习哪几题 | 每学完一章就去做，之后每天五分钟 |
 | **动画短片** | [项目拆解](animations/overview/index.html)、[底层原理](animations/principles/index.html)，各约两分钟，需要联网 | 开头看一遍，学完再看一遍 |
 
 ## 路线图
@@ -60,8 +60,8 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 | [17 前端](17-frontend.md) | 流式界面、状态、XSS 与 CSP、可用性 | `17-frontend.mjs` | 4 小时 |
 | [18 测试与调试](18-testing.md) | 三层测试、假模型、怎样找到 bug、性能和内存 | `18-mutation-test.mjs`、`18b-bisect.mjs`、`18c-profile.mjs` | 5 小时 |
 | [19 部署与运维](19-ship.md) | Docker、CI、反向代理、平稳停机、备份 | `19-backup.mjs`、`19b-proxy-shutdown.mjs` | 5 小时 |
-| [20 工程实践](20-engineering.md) | 重构、依赖、取舍 | `20-refactor.mjs` | 3 小时 |
-| [21 结业项目](21-capstone.md) | 从空文件写一个知识库 | [`capstone/`](capstone/) | 10–20 小时 |
+| [20 工程实践](20-engineering.md) | Git 分支、审 AI 写的代码、重构、依赖、取舍 | `20b-review.mjs`、`20-refactor.mjs` | 5 小时 |
+| [21 结业项目](21-capstone.md) | 照着骨架一步步写出一个知识库，每步自动验收 | [`capstone/`](capstone/) | 10–20 小时 |
 
 ### 第四部分　毕业之后（选读）
 

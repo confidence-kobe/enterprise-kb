@@ -65,7 +65,8 @@
     "mammoth": {
       "argparse": "^2.0.1"
     },
-    "glob": "14.0.7",
+    "glob": "15.0.14",
+    "path-scurry": "4.1.5",
     "minimatch": "11.0.26",
     "unzipper": "0.12.5"
   }

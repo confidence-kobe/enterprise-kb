@@ -150,6 +150,8 @@ const Q = [
 [20, '决定要不要加一个新依赖时，最该先问什么？', '自己写要多少行，它停止维护了怎么办', ['它的名字好不好记', '它的下载量有多大，是不是最近刚发布的', '它有没有漂亮的官网'], '每个依赖都是长期的责任：升级、漏洞、许可证都要管。'],
 [20, '刚发布几小时的新版本，为什么不急着升级？', '万一被植入恶意代码，等几天会有人发现', ['新版本一定比旧版本慢', '包管理器还没有收录', '新版本的许可证，要等一周以后才会生效'], '供应链攻击往往在几天内被发现。紧急的安全修复是例外，要单独判断。'],
 [20, '写下"为什么这样设计"，最应该包含什么？', '当时考虑过哪些别的办法，为什么没选', ['每一行代码的作用，以及所有函数的参数列表', '参与讨论的人员名单', '以后打算增加的功能'], '代码能看出"是什么"，看不出"为什么不是另一种"。半年后的你最需要后者。'],
+[20, 'AI 写好了一个功能，说"测试全部通过"。你最该做什么？', '看测试测了什么，再故意使坏试几次', ['再问它一遍"你确定没有问题吗"，让它重新检查', '看代码是不是整洁、注释是不是齐全', '直接合并，出了问题再改'], '它的测试是照着自己的代码写的，理解错了会一起错。把编号换成别人的、同时点十次，才看得出来。'],
+[20, '一个提交已经推送，别人也在用，现在想撤销它。该用哪个？', 'git revert，新增一个反着来的提交', ['git reset，再用 push --force 覆盖远程的历史', '删掉整个仓库，重新克隆一份', '手工把文件改回去，不用提交'], '改写别人也在用的历史，会让他们的仓库对不上。revert 保留历史，只是把改动抵消。'],
 
 [22, '怎样保证模型的输出一定是合法的 JSON？', '生成时不让它选不合规则的字', ['在提示词里强调三遍，再附上一个完整的例子', '把温度调到 0，让它每次的输出都一样', '换参数更多的模型'], '这叫约束解码，很多服务商叫它"结构化输出"。提示词只能提高概率。'],
 [22, '用了结构化输出，JSON 永远合法。还需要核对内容吗？', '需要，它只管格式，不管真假', ['不需要，能通过格式检查就说明是正确的', '不需要，除非字段很多', '需要，因为不同版本的程序解析结果会不一样'], '{"days": 15} 格式完美，数字也可能是编的。'],
@@ -158,8 +160,12 @@ const Q = [
 ]
 const KEY = 'kb-learn-quiz', DAY = 864e5, WAIT = [0, 1, 3, 7, 16, 35], $ = id => document.getElementById(id), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e }
 let mem = { upto: 1, done: {} }
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.done) mem = s } catch { /* 浏览器不让存，就只在这次打开时有效 */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)) } catch { /* 同上 */ } }
+const stored = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.done ? s : null } catch { return null } }   // 浏览器不让存，就只在这次打开时有效
+mem = stored() ?? mem
+const write = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)) } catch { /* 同上 */ } }
+/** 先合并再保存：另一个标签页，或者刷新前最后一刻写下的记录，不会被这里的旧数据盖掉 */
+const merge = () => { for (const [id, r] of Object.entries(stored()?.done ?? {})) if (!(mem.done[id]?.at >= r.at)) mem.done[id] = r }
+const save = () => { merge(); write() }
 const seenPerCh = {}; const cards = Q.map(([ch, q, right, wrong, why]) => ({ id: `${ch}-${seenPerCh[ch] = (seenPerCh[ch] ?? 0) + 1}`, ch, q, right, wrong, why }))
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
@@ -185,7 +191,7 @@ function answer(text) {
   if (!old) { if (mem.day !== today()) { mem.day = today(); mem.fresh = 0 } mem.fresh++ }
   if (!firstTry.has(card.id)) {                                    // 当天只有第一次作答算数，重考是为了记住，不用来升级
     firstTry.add(card.id); const box = ok ? Math.min((old?.box ?? 0) + 1, 5) : 0
-    mem.done[card.id] = { box, due: today() + (ok ? WAIT[box] : 1) * DAY }
+    mem.done[card.id] = { box, due: today() + (ok ? WAIT[box] : 1) * DAY, at: Date.now() }
   }
   if (!ok) queue.splice(Math.min(3, queue.length), 0, card)
   save(); progress()
@@ -206,7 +212,7 @@ for (const [n, [name]] of Object.entries(CH)) { const o = el('option', '', `第 
 $('upto').value = mem.upto; $('upto').onchange = e => { mem.upto = +e.target.value; save(); start() }
 $('next').onclick = () => next(true)
 let armed = 0
-$('reset').onclick = () => { if (Date.now() - armed > 5000) { armed = Date.now(); $('resetT').textContent = '所有记录都会删掉，5 秒内再按一次确认。'; setTimeout(() => { if (Date.now() - armed >= 5000) $('resetT').textContent = '' }, 5100); return } armed = 0; mem = { upto: mem.upto, done: {} }; save(); progress(); start(); $('resetT').textContent = '已清空。' }
+$('reset').onclick = () => { if (Date.now() - armed > 5000) { armed = Date.now(); $('resetT').textContent = '所有记录都会删掉，5 秒内再按一次确认。'; setTimeout(() => { if (Date.now() - armed >= 5000) $('resetT').textContent = '' }, 5100); return } armed = 0; mem = { upto: mem.upto, done: {} }; write(); progress(); start(); $('resetT').textContent = '已清空。' }
 document.addEventListener('keydown', e => { if (/^(SELECT|INPUT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; const b = $('opts').children[+e.key - 1]; if (card && b && !b.disabled) b.click() })
 progress(); start()
 </script>

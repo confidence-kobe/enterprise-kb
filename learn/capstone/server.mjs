@@ -4,7 +4,7 @@
  *   node learn/capstone/server.mjs            假模型，不需要密钥
  *   node learn/capstone/server.mjs --real     用项目根目录 .env 里的真实模型
  *
- * 先自己写，卡住了再看。分七步，每一步写完都能单独验证（见 21 章）。
+ * 先自己写（从 starter.mjs 开始），卡住了再看。分七步，每一步写完都能单独验证（见 21 章）。
  */
 import http from 'node:http'
 import { randomBytes } from 'node:crypto'
@@ -29,7 +29,7 @@ function openDb(file) {
 
 // ── 第 2 步：登录（第 5 章）────────────────────────────────────
 const DUMMY = bcrypt.hashSync(randomBytes(16).toString('hex'), 10)       // 用户不存在时也花同样的时间
-function auth(db, secret) {
+export function auth(db, secret) {
   return {
     async login(name, password) {
       const user = db.prepare('SELECT * FROM users WHERE name = ?').get(name)
@@ -66,7 +66,7 @@ export function chunk(text, max = 800) {
   flush()
   return out
 }
-function saveDoc(db, userId, name, text) {
+export function saveDoc(db, userId, name, text) {
   return db.transaction(() => {                                          // 文档和索引要么一起成功，要么一起失败
     const old = db.prepare('SELECT id FROM docs WHERE user_id = ? AND name = ?').get(userId, name)
     if (old) { db.prepare('DELETE FROM chunks WHERE doc_id = ?').run(old.id); db.prepare('DELETE FROM docs WHERE id = ?').run(old.id) }
@@ -101,7 +101,7 @@ const TOOLS = [{ type: 'function', function: {
   name: 'search', description: '检索知识库，返回相关段落、文件名和起始行号。多个关键词用空格分隔。',
   parameters: { type: 'object', properties: { query: { type: 'string', description: '关键词，如：住宿 一线城市' } }, required: ['query'] },
 } }]
-async function* agent({ db, userId, question, model, signal, maxTurns = 6 }) {
+export async function* agent({ db, userId, question, model, signal, maxTurns = 6 }) {
   const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: question }]
   for (let turn = 0; turn < maxTurns; turn++) {
     const reply = { role: 'assistant', content: '', tool_calls: [] }
@@ -165,7 +165,7 @@ export async function* fakeModel(messages) {
   for (const ch of text.match(/.{1,3}/gu)) { yield { content: ch }; await new Promise(r => setTimeout(r, 25)) }
 }
 /** 真模型：任何 OpenAI 兼容接口。直接用 fetch，不用 SDK，好看清协议 */
-function realModel({ LLM_BASE_URL, LLM_API_KEY = 'ollama', LLM_MODEL }) {
+export function realModel({ LLM_BASE_URL, LLM_API_KEY = 'ollama', LLM_MODEL }) {
   return async function* (messages, tools, signal) {
     const res = await fetch(`${LLM_BASE_URL.replace(/\/+$/, '')}/chat/completions`, {
       method: 'POST', signal,
