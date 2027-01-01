@@ -19,7 +19,7 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 | 材料 | 是什么 | 怎么用 |
 |---|---|---|
 | **章节** | 23 篇，先讲问题，再讲原理和项目里的真代码 | 按顺序读 |
-| **[实验](labs/)** | 36 个能直接运行的小程序，结论由程序自动核对 | 读之前先跑，读完再改坏它 |
+| **[实验](labs/)** | 37 个能直接运行的小程序，结论由程序自动核对 | 读之前先跑，读完再改坏它 |
 | **[演示台](interactive/index.html)** | 14 个可以动手拨的演示 | 看不懂文字时来玩 |
 | **[编程练习](katas/katas.mjs)** | 14 个 5 到 15 行的小函数，自己写，自动判分，附[参考答案](katas/answers.mjs) | 读完对应的章节就写，写不出来说明还没真懂 |
 | **[复习题库](interactive/quiz.html)** | 86 道题，自动安排哪天该复习哪几题 | 每学完一章就去做，之后每天五分钟 |
@@ -51,7 +51,7 @@ node learn/labs/01-event-loop.mjs      # 第一个实验
 | [12 向量检索](12-embeddings.md) | 用数字表示意思，量一量哪种检索更好 | `12-embeddings.mjs`、`12b-retrieval-eval.mjs` | 5 小时 |
 | [13 工具调用与智能体](13-agent.md) | 一个循环 | `13-agent.mjs` | 4 小时 |
 | [14 上下文与提示词注入](14-context.md) | 模型被骗了怎么办 | `14-context-injection.mjs` | 3 小时 |
-| [15 核对与评测](15-verify-eval.md) | 你怎么知道它是对的，涨了 3% 是不是运气 | `15-verify-eval.mjs`、`15b-eval-noise.mjs` | 6 小时 |
+| [15 核对与评测](15-verify-eval.md) | 你怎么知道它是对的，涨了 3% 是不是运气 | `15-verify-eval.mjs`、`15b-eval-noise.mjs`、`15c-real-model.mjs` | 6 小时 |
 | [16 MCP](16-mcp.md) | 让别的 AI 用你的知识库，再自己写一个服务 | `16-mcp.mjs`、`16b-my-mcp-server.mjs` | 3 小时 |
 
 ### 第三部分　交付：让别人真的能用
@@ -106,7 +106,7 @@ node learn/katas/check.mjs 6                    # 只看第 6 题
 
 ```bash
 node learn/labs/11-search.mjs
-npx tsx learn/labs/10-chunking.mjs      # 02、02b、06b、10、12b、14、15、16 用 tsx
+npx tsx learn/labs/10-chunking.mjs      # 02、02b、06b、10、12b、14、15、15c、16 用 tsx
 ```
 
 - Windows、macOS、Linux 都一样。Windows 上第 6 章的软链接实验可能因为权限自动跳过，不影响其他部分。

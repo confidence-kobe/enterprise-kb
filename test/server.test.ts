@@ -1712,6 +1712,10 @@ describe('检索结果的行号从 1 开始', () => {
     // 跨库提问：预先交给模型的出处
     const run = vi.spyOn(LLMExecutor.prototype, 'run').mockResolvedValue({ response: '好的', turns: 1, messages: [] })
     try {
+      // 中文问句没有空格，要先取关键词才搜得到
+      await request(app).post('/api/ask').set(auth).send({ question: '请问鹦鹉螺补贴最晚什么时候申请？' }).expect(200)
+      expect(run.mock.calls.at(-1)![0]).toContain('[首行文档.md:1]')
+      run.mockClear()
       await request(app).post('/api/ask').set(auth).send({ question: '鹦鹉螺补贴' }).expect(200)
       expect(run.mock.calls[0][0]).toContain('[首行文档.md:1]')
       await request(app).post('/api/ask').set(auth).send({ question: '珊瑚礁津贴' }).expect(200)
@@ -1748,6 +1752,17 @@ describe('引用核验接口', () => {
     // 别的知识库的文档、带路径穿越的文件名：查不到文档，只能是"无法核对"，不会读出内容
     expect((await checkIt('机密金额 777 元 `机密制度.md:1`').expect(200)).body.facts[0].status).toBe('unknown')
     expect((await checkIt('金额 777 元 `../../kb_' + other + '/机密制度.md:1`').expect(200)).body.facts[0].status).toBe('unknown')
+
+    // 引用了不存在的文件：明确报出来。别的知识库的文档同样算"不存在"，不透露它其实在别处
+    expect(ok.body.missing).toEqual([])
+    expect((await checkIt('年终奖在年底发放 `testimonial.md:286`').expect(200)).body.missing).toEqual(['testimonial.md'])
+    expect((await checkIt('机密金额 777 元 `机密制度.md:1`').expect(200)).body.missing).toEqual(['机密制度.md'])
+    expect((await checkIt('服务在 `kb.example.com:8080`，见 `出差管理.md:3`').expect(200)).body.missing).toEqual([])
+
+    // 真实模型常常漏写反引号，同样要能核对
+    for (const text of ['上限 600 元，来源：出差管理.md:3', '上限 600 元。【出差管理.md】:3', '根据《出差管理.md》第 3 行，上限 600 元']) {
+      expect((await checkIt(text).expect(200)).body.summary, text).toMatchObject({ verified: 1, unsupported: 0 })
+    }
 
     // 参数和权限
     await checkIt('   ').expect(400)
@@ -1997,5 +2012,28 @@ describe('代码审计修复', () => {
     const kb = await request(app).post('/api/kbs').set(adminAuth).send({ name: '分页参数' }).expect(201)
     const res = await request(app).get(`/api/kbs/${kb.body.id}/docs?limit=abc&offset=-3`).set(adminAuth).expect(200)
     expect(res.body).toMatchObject({ items: [], total: 0, hasMore: false })
+  })
+})
+
+describe('保存前统一出处格式', () => {
+  it('模型漏写反引号时，返回给页面的回答和保存的历史都是规范格式', async () => {
+    const admin = await login('admin', 'Admin@123')
+    const auth = { Authorization: `Bearer ${admin.token}` }
+    const kb = (await request(app).post('/api/kbs').set(auth).send({ name: '格式库' }).expect(201)).body.id as number
+    await request(app).post(`/api/kbs/${kb}/docs/text`).set(auth).send({ title: '请假制度', content: '年假 5 天。' }).expect(201)
+    const { LLMExecutor } = await import('../src/executor.ts')
+    const raw = '年假 5 天，来源：请假制度.md:1'
+    const run = vi.spyOn(LLMExecutor.prototype, 'run').mockImplementation(async question => ({
+      response: raw, turns: 1, messages: [{ role: 'user', content: question }, { role: 'assistant', content: raw }],
+    }))
+    try {
+      const res = await request(app).post(`/api/kbs/${kb}/ask`).set(auth).send({ question: '年假几天？' }).expect(200)
+      const done = res.text.split('\n\n').filter(l => l.startsWith('data: ')).map(l => JSON.parse(l.slice(6))).at(-1)
+      const want = '年假 5 天，来源：`请假制度.md:1`'
+      expect(done).toMatchObject({ type: 'done', answer: want })
+      const saved = (await request(app).get(`/api/conversations/${done.conversationId}/messages`).set(auth).expect(200)).body
+      expect(saved.at(-1).content).toBe(want)
+      expect(saved[0].content).toBe('年假几天？')
+    } finally { run.mockRestore() }
   })
 })

@@ -442,6 +442,9 @@ isScannedPageText(页面文字)：去掉空白后少于 20 个字 → 扫描页
 ```
 src/executor.ts — LLMExecutor.run()
 
+searchFirst（单个知识库的提问都打开）：
+  用 questionKeywords(问题) 执行一次 SearchDocs，把调用和结果放进对话，再开始循环
+
 while (turns < maxTurns):
   │
   ├─ 调用大模型接口（stream: true，通过 undici 的 fetch，遵守出站代理设置）
@@ -644,13 +647,16 @@ return { response, turns, messages }
 
 ### 引用核验
 
+模型常常不按约定写出处。回答完成后，`src/citationFormat.ts` 的 `normalizeCitations` 把 `请假制度.md:17`、`【报销制度.md】:12`、`《入职指南.md》第 13 行` 等写法统一成带反引号的 `文件名:行号`，再保存到对话记录，并随 `done` 事件的 `answer` 字段发给页面。
+
 模型回答时写的出处（`文件名:行号`）是它自己写的，可能引错行或张冠李戴。回答显示完后，前端调用 `POST /api/kbs/:id/citations/check`（请求体 `{ text }`，即回答原文），服务端用 `src/citationCheck.ts` 做纯文字比对，不调用模型：
 
 1. 把回答按段落、行、句末标点拆成句子；代码块、行内代码、链接网址、列表编号、"第 3 节""第 45 行"这类序号不参与核对。
 2. 取出每句话里的阿拉伯数字（含小数、百分号、千分位）和「」“”里的原话。
 3. 找出这句话对应的出处：本句 → 本段 → 整条回答，由近到远。
 4. 先在出处那几行前后 5 行内找，再在整份文档里找，最后在整条回答引用过的其他文档里找。数字要整段匹配（找 60 不会命中 600），比对前统一全角半角、去掉空白和千分位逗号。
-5. 返回每条信息的状态：`verified`（找到了，附文档编号和实际行号）、`mismatch`（引用的原文里没有）、`unsupported`（整条回答没有出处）、`unknown`（引用的文档读不到，不打标记）。
+5. 引用的文件在本知识库里不存在时，把文件名放进 `missing`，前端提醒"可能是 AI 编造的"。
+6. 返回每条信息的状态：`verified`（找到了，附文档编号和实际行号）、`mismatch`（引用的原文里没有）、`unsupported`（整条回答没有出处）、`unknown`（引用的文档读不到，不打标记）。
 
 前端（`chat.js` 的 `verifyAnswer`）按顺序在正文里找到这些信息并标记：绿色下划线可点击打开原文那一行，黄色表示没找到，灰色虚线表示没有出处，末尾附一行小结。
 
@@ -846,7 +852,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 ### 不向浏览器暴露服务器路径
 
-知识库的真实存储目录只留在服务端：知识库接口去掉 `storage_path`，文档内容搜索去掉 `file_path`，问答 SSE 事件和历史消息经 `redactServerPaths`（`src/redact.ts`）去掉 `STORAGE_PATH` 前缀。前端的出处跳转只用文件名，不受影响。
+知识库的真实存储目录只留在服务端：知识库接口去掉 `storage_path`，文档内容搜索去掉 `file_path`，问答 SSE 事件和历史消息经 `redactServerPaths`（`src/redact.ts`）去掉 `STORAGE_PATH` 前缀。流式文字会把路径切成很多段，由同一文件的 `redactingSender` 先留住像路径开头的尾巴，凑齐了再判断。前端的出处跳转只用文件名，不受影响。
 
 ### 文件上传防护
 

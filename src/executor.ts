@@ -6,6 +6,7 @@
 import OpenAI from 'openai'
 import { fetch as undiciFetch } from 'undici'
 import { scopeForKbPath } from './toolScope.js'
+import { questionKeywords } from './questionTerms.js'
 import type { ToolScope } from './toolScope.js'
 import type { LLMTool, QAEvent } from './tools.js'
 
@@ -94,6 +95,8 @@ export class LLMExecutor {
     scope?: ToolScope
     systemPrompt?: string
     maxTurns?: number
+    /** 开始前先用问题原文搜一次，把结果交给模型。见 run() 里的说明 */
+    searchFirst?: boolean
     onEvent?: (e: QAEvent) => void
   }) {
     this.client = new OpenAI({
@@ -124,6 +127,25 @@ export class LLMExecutor {
       type: 'function',
       function: t.definition,
     }))
+
+    // 先搜再问。较小的模型常常不搜索就说"没找到"，或者把工具调用写成乱码，甚至编一个出处。
+    // 第一次搜索由程序来做，模型一开始就看得到资料；觉得不够，它仍然可以换关键词再搜。
+    const firstSearch = this.config.searchFirst ? tools.find(t => t.definition.name === 'SearchDocs') : undefined
+    if (firstSearch && !signal?.aborted) {
+      // 中文问句没有空格，整句去搜几乎什么都找不到，要先取关键词
+      const input = { query: questionKeywords(question).join(' ') || question }
+      onEvent?.({ type: 'tool_call', name: 'SearchDocs', input })
+      let output: string
+      let isError = false
+      try { output = await firstSearch.execute(input, scope) }
+      catch (err) { output = `工具执行错误：${(err as Error).message}`; isError = true }
+      onEvent?.({ type: 'tool_result', name: 'SearchDocs', output, isError })
+      const id = `first_search_${messages.length}`
+      messages.push(
+        { role: 'assistant', content: null, tool_calls: [{ id, type: 'function', function: { name: 'SearchDocs', arguments: JSON.stringify(input) } }] },
+        { role: 'tool', tool_call_id: id, content: output },
+      )
+    }
 
     let turns = 0
     let responseText = ''

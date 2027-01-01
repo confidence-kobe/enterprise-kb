@@ -21,6 +21,7 @@ export function kbExecutor(kb: KnowledgeBase, onEvent: (e: QAEvent) => void): LL
     scope:        scopeForKbPath(kbPath, kb.id),
     systemPrompt: buildSystemPrompt(kb.name, kbPath, kb.system_prompt),
     maxTurns:     MAX_TURNS,
+    searchFirst:  true,
     onEvent,
   })
 }

@@ -102,7 +102,7 @@ code{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
  <div id="rows"></div>
  <div class="limits"><h3>也要知道它做不到什么</h3>
   <p>引用核验只比对阿拉伯数字和引号里的原话，“五天”这样的汉字数字不核对。核对通过说明这个数字确实在原文里，不保证模型理解对了意思。</p>
-  <p>这些功能目前只在模拟模型上测试过，正式使用前要接上真实模型，跑一次 <code>npm run eval:qa</code>。片中的 800 元和 120 元是为演示编的错误答案，600 元、100 元和行号来自项目自带的示例制度。</p></div>
+  <p>问答只用一个小模型（qwen2.5:7b）和自带的示例文档考过，27 题对 26 题。换成你的模型和文档，要重新跑一次 <code>npm run eval:qa</code>。片中的 800 元和 120 元是为演示编的错误答案，600 元、100 元和行号来自项目自带的示例制度。</p></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="film.js"></script>

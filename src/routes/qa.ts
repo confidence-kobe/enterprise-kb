@@ -2,7 +2,9 @@
  * 问答：单个知识库的流式问答（SSE）和跨知识库联合问答。
  */
 
-import { redactServerPaths } from '../redact.js'
+import { redactingSender } from '../redact.js'
+import { normalizeCitations } from '../citationFormat.js'
+import { questionKeywords } from '../questionTerms.js'
 import type { Express } from 'express'
 import * as path from 'node:path'
 import { audit } from '../access.js'
@@ -10,7 +12,7 @@ import { requireAuth } from '../auth.js'
 import type { AuthRequest } from '../auth.js'
 import { HISTORY_MAX_CHARS, HISTORY_MAX_MESSAGES, LLM_API_KEY, LLM_BASE_URL, MAX_TURNS, STORAGE_PATH, llm } from '../config.js'
 import { buildTrustedHistory } from '../conversationHistory.js'
-import { NOT_FOUND_MARKER, canUserAccessKb, countMessages, createConversation, getConversationById, getKbById, insertMessages, listKbsForUser, listMessages, recordGapEvent, searchDocContent, touchConversation, updateConversationTitle } from '../db.js'
+import { NOT_FOUND_MARKER, canUserAccessKb, countMessages, createConversation, getConversationById, getKbById, insertMessages, listDocs, listKbsForUser, listMessages, recordGapEvent, searchDocContent, touchConversation, updateConversationTitle } from '../db.js'
 import { LLMExecutor } from '../executor.js'
 import { kbExecutor } from '../kbExecutor.js'
 import { serializeMessage } from '../messageCodec.js'
@@ -82,7 +84,7 @@ export function registerQaRoutes(app: Express): void {
     res.setHeader('X-Accel-Buffering', 'no')
     res.flushHeaders()
 
-    const send = (data: object) => res.write(`data: ${JSON.stringify(redactServerPaths(data))}\n\n`)   // 去掉服务器路径再发给浏览器
+    const send = redactingSender(data => res.write(`data: ${JSON.stringify(data)}\n\n`))   // 去掉服务器路径再发给浏览器
 
     // 每 15 秒发送 SSE 注释保活，防止企业代理因空闲超时断开连接
     const keepalive = setInterval(() => {
@@ -106,7 +108,10 @@ export function registerQaRoutes(app: Express): void {
 
       // 客户端已断开时不持久化未完成的对话
       if (!abortCtrl.signal.aborted) {
+        // 出处统一成 `文件名:行号` 再保存，点击跳转、数字核对、新鲜度提醒都靠它识别
+        const docNames = listDocs(kbId).map(d => d.original_name)
         const newMsgs = (result.messages as unknown as Record<string, unknown>[]).slice(trustedHistory.messages.length)
+          .map(m => m.role === 'assistant' && typeof m.content === 'string' ? { ...m, content: normalizeCitations(m.content, docNames) } : m)
         insertMessages(conv.id, newMsgs.map((m, i) => serializeMessage(m, prevCount + i)))
         touchConversation(conv.id)
 
@@ -118,6 +123,7 @@ export function registerQaRoutes(app: Express): void {
         send({
           type: 'done',
           turns: result.turns,
+          answer: normalizeCitations(result.response, docNames),
           messages: newMsgs,
           conversationId: conv.id,
           context: {
@@ -154,9 +160,10 @@ export function registerQaRoutes(app: Express): void {
     if (!allKbs.length) { res.status(400).json({ error: '没有可访问的知识库' }); return }
 
     const RESULTS_PER_KB = 5
+    const searchQuery = questionKeywords(question).join(' ') || question   // 中文问句没有空格，整句去搜几乎找不到
     const allResults = (await Promise.all(
       allKbs.map(kb => {
-        try { return searchDocContent(kb.id, question, RESULTS_PER_KB) }
+        try { return searchDocContent(kb.id, searchQuery, RESULTS_PER_KB) }
         catch { return [] }
       })
     )).flat()
@@ -172,7 +179,7 @@ export function registerQaRoutes(app: Express): void {
     res.setHeader('X-Accel-Buffering', 'no')
     res.flushHeaders()
 
-    const send = (data: object) => res.write(`data: ${JSON.stringify(redactServerPaths(data))}\n\n`)   // 去掉服务器路径再发给浏览器
+    const send = redactingSender(data => res.write(`data: ${JSON.stringify(data)}\n\n`))   // 去掉服务器路径再发给浏览器
     const keepalive = setInterval(() => { try { res.write(': keepalive\n\n') } catch { clearInterval(keepalive) } }, 15_000)
     const abortCtrl = new AbortController()
     res.on('close', () => { abortCtrl.abort(); clearInterval(keepalive) })
@@ -191,7 +198,8 @@ export function registerQaRoutes(app: Express): void {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await executor.run(prefillContext + question, ALL_TOOLS, [] as any, abortCtrl.signal)
       if (!abortCtrl.signal.aborted) {
-        send({ type: 'done', turns: result.turns, messages: result.messages, conversationId: null, context: { truncated: false } })
+        const answer = normalizeCitations(result.response, allKbs.flatMap(kb => listDocs(kb.id).map(d => d.original_name)))
+        send({ type: 'done', turns: result.turns, answer, messages: result.messages, conversationId: null, context: { truncated: false } })
         audit(req, 'qa.ask_global', 'global', {
           detail: { question: question.slice(0, 200), turns: result.turns, kbCount: allKbs.length },
         })
