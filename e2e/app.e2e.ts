@@ -152,6 +152,18 @@ test('checks each number in the answer against the cited source', async ({ page,
   await expect(bad.locator('.fact-mismatch')).toHaveAttribute('title', /没找到「15」/)
   await expect(bad.locator('.cite-verify')).toContainText('没找到')
 
+  // 出处漏写反引号（真实模型常见）：照样能识别、能核对
+  await page.fill('#question-input', '年假有几天？漏写')
+  await page.keyboard.press('Enter')
+  const loose = page.locator('.msg-assistant').last()
+  await expect(loose.locator('.fact-verified')).toHaveText('10')
+  await expect(loose.locator('.cite-card')).toContainText('请假制度.md')
+
+  // 引用了不存在的文件：醒目提醒
+  await page.fill('#question-input', '年终奖何时发？编造')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.msg-assistant').last().locator('.cite-verify-warn')).toContainText('「testimonial.md」在这个知识库里不存在')
+
   // 重新打开这段对话，历史回答同样会核验（按问题找对话：别的用例也问过年假，不能靠排在第一个）
   await page.reload()
   await page.locator('.conv-item', { hasText: '年假一共有几天' }).click()

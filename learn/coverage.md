@@ -58,7 +58,7 @@
 | `src/tools.ts` `src/toolAdapter.ts` | 工具定义，接入工具包 | 13 |
 | `src/toolScope.ts` `src/redact.ts` | 限制访问范围，隐藏服务器路径 | 6、14 |
 | `src/conversationHistory.ts` `src/messageCodec.ts` | 裁剪历史，消息存取的格式转换 | 14 |
-| `src/citationCheck.ts` | 核对引用 | 15 |
+| `src/citationCheck.ts` `src/citationFormat.ts` | 核对引用，统一出处的写法 | 15 |
 | `src/knowledgeGaps.ts` | 待补知识 | 15 |
 | `src/questionTerms.ts` `src/suggestions.ts` | 从问题取关键词、从标题生成示例问题，见下 | 11 |
 | `src/weeklyReport.ts` | 周报，见下 | 18 |

@@ -30,3 +30,50 @@ export function redactServerPaths<T>(value: T): T {
   }
   return value
 }
+
+/** 带分隔符的完整写法。流式输出里要等它凑齐了才能判断 */
+const FULL_PREFIXES = PREFIXES.filter(p => p.endsWith('/') || p.endsWith('\\'))
+
+/**
+ * 流式回答专用。模型一次只吐几个字，一条路径会被切成很多段，逐段处理时哪一段都不像路径，就会原样漏给浏览器。
+ * 所以结尾像是路径开头的那几个字先扣下，等后面的字到了再判断。
+ */
+export class PathStreamRedactor {
+  private buffer = ''
+
+  push(chunk: string): string {
+    this.buffer += chunk
+    for (const p of FULL_PREFIXES) this.buffer = this.buffer.split(p).join('')
+    let hold = 0
+    for (const p of FULL_PREFIXES) {
+      for (let n = Math.min(p.length - 1, this.buffer.length); n > hold; n--) {
+        if (this.buffer.endsWith(p.slice(0, n))) hold = n
+      }
+    }
+    const visible = this.buffer.slice(0, this.buffer.length - hold)
+    this.buffer = this.buffer.slice(this.buffer.length - hold)
+    return redactString(visible)
+  }
+
+  flush(): string {
+    const rest = redactString(this.buffer)
+    this.buffer = ''
+    return rest
+  }
+}
+
+/** 包装问答事件的发送函数：去掉服务器路径，流式文字经过 PathStreamRedactor，其他事件发送前先把扣下的文字补发 */
+export function redactingSender(write: (event: object) => void): (event: object) => void {
+  const stream = new PathStreamRedactor()
+  return event => {
+    const { type, text } = event as { type?: string; text?: string }
+    if (type === 'text' && typeof text === 'string') {
+      const visible = stream.push(text)
+      if (visible) write({ ...event, text: visible })
+      return
+    }
+    const rest = stream.flush()
+    if (rest) write({ type: 'text', text: rest })
+    write(redactServerPaths(event))
+  }
+}

@@ -657,6 +657,7 @@ async function readSSE(response, { toolsLog, responseText, cursorEl, row, copyBt
         }
         case 'done': {
           cursorEl.remove()
+          if (typeof ev.answer === 'string' && ev.answer) responseText.dataset.raw = ev.answer   // 服务端统一过出处格式的版本
           renderMd(responseText, responseText.dataset.raw ?? '', false, { usedTools: !!toolsLog.querySelector('.tool-call') })
           verifyAnswer(responseText, responseText.dataset.raw ?? '')
           showNotFoundHelp(responseText, question)
@@ -1066,7 +1067,9 @@ async function verifyAnswer(el, raw) {
     if (!res.ok) return
     report = await res.json()
   } catch { return }
-  if (!el.isConnected || !report?.facts?.length) return
+  if (!el.isConnected || !report) return
+  renderMissingSources(el, report.missing)
+  if (!report.facts?.length) return
   markFacts(el, report.facts)
   renderVerifySummary(el, report.summary)
 }
@@ -1111,6 +1114,14 @@ function markFacts(el, facts) {
       break
     }
   }
+}
+
+/** 回答引用了知识库里没有的文件：多半是 AI 编的，必须醒目地告诉用户 */
+function renderMissingSources(el, missing) {
+  if (!missing?.length) return
+  const names = missing.map(n => `「${n}」`).join('、')
+  el.insertAdjacentHTML('beforeend',
+    `<div class="cite-verify cite-verify-warn">${ICONS.info}<span>${escHtml(`回答引用的${names}在这个知识库里不存在，可能是 AI 编造的，也可能已被删除或改名。请不要直接采信。`)}</span></div>`)
 }
 
 function factTitle(fact) {

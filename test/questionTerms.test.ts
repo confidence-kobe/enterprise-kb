@@ -11,9 +11,11 @@ describe('questionKeywords', () => {
     expect(questionKeywords('公司有没有班车？')).toEqual(['班车'])
   })
 
-  it('英文和数字也能当关键词，最多 10 个', () => {
+  it('英文和数字也能当关键词，最多 24 个', () => {
     expect(questionKeywords('VPN 怎么连？')).toEqual(['vpn'])
-    expect(questionKeywords('一二三四五六七八九十甲乙丙丁').length).toBeLessThanOrEqual(10)
+    expect(questionKeywords('How many days of leave')).toEqual(['how', 'many', 'days', 'of', 'leave'])
+    expect(questionKeywords('iPhone手机丢了')).toEqual(['iphone', '手机丢'])
+    expect(questionKeywords('一二三四五六七八九十甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未').length).toBeLessThanOrEqual(24)
   })
 
   it('只剩问法用词时没有关键词', () => {
